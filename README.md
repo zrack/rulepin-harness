@@ -1,6 +1,6 @@
-# Verified Application Harness
+# RulePin Harness
 
-**Check whether an application still follows an agreed business rule after a change.** The Verified Application Harness (VAH) runs the same scenario through an application and an independent reference. It compares the observed result with the expected result and saves the inputs so a failure can be replayed.
+**Check whether your app still follows its business rules.** RulePin Harness runs the same scenario through your app and an independent reference. It compares the results and saves the inputs so you can replay failures.
 
 [Why this exists](#why-this-exists) · [Why use formal engines?](#why-use-formal-engines) · [Run the demo](#run-the-local-demo) · [Choose a use case](#choose-a-use-case) · [Test your own application](#test-a-rule-in-your-own-application) · [Architecture](ARCHITECTURE.md)
 
@@ -8,7 +8,7 @@
 
 An application can pass its tests and still get an important business rule wrong. That risk is easy to miss when an engineer or an AI coding agent changes the application and its tests together. Two reports can also agree because they share the same faulty formula.
 
-VAH gives teams a way to review the rule separately from the implementation. Write down what should happen, exercise the real application path with controlled inputs, and save any mismatch so another person can reproduce it. Add a formal engine when a rule needs to hold across the inputs described by its model. This gives reviewers evidence they can use to decide whether a change preserves behavior.
+RulePin Harness gives teams a way to review the rule separately from the implementation. Write down what should happen, exercise the real application path with controlled inputs, and save any mismatch so another person can reproduce it. Add a formal engine when a rule needs to hold across the inputs described by its model. This gives reviewers evidence they can use to decide whether a change preserves behavior.
 
 In the bundled library example, a copy must be reserved before checkout. The harness checks the state after every operation and saves a replayable case when the deliberately broken fixture lets checkout skip the reservation. [Library circulation contract](contracts/library-loan/README.md)
 
@@ -36,7 +36,7 @@ The proof result covers the stated rule in the model. The application result cov
 
 ## The best first case
 
-**A rule that must survive a change.** A completed job must stay completed even if someone clicks Cancel twice. The rule is small enough to state in one sentence, it has a clear expected result, and the failure is visible in a response. VAH ships a correct fixture and a deliberately broken fixture so you can see both results.
+**A rule that must survive a change.** A completed job must stay completed even if someone clicks Cancel twice. The rule is small enough to state in one sentence, it has a clear expected result, and the failure is visible in a response. RulePin Harness ships a correct fixture and a deliberately broken fixture so you can see both results.
 
 ## Run the local demo
 
