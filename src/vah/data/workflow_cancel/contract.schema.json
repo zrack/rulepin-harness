@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "First enrolled workflow cancellation contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "id", "version", "status", "operation", "target_profile",
+    "reference_model", "input_schema", "output_schema", "examples", "comparison", "laws", "limits"
+  ],
+  "properties": {
+    "schema_version": {"const": "0.1"},
+    "id": {"const": "workflow.cancel"},
+    "version": {"const": "1.0.0"},
+    "status": {"const": "experimental"},
+    "operation": {"const": "cancel"},
+    "target_profile": {"const": "local-demo"},
+    "reference_model": {
+      "type": "object",
+      "required": ["engine", "profile", "proof_policy"],
+      "additionalProperties": false,
+      "properties": {
+        "engine": {"const": "python"},
+        "profile": {"const": "workflow-cancel-v1"},
+        "proof_policy": {"enum": ["none", "verdict_required"]}
+      }
+    },
+    "input_schema": {"const": "input.schema.json"},
+    "output_schema": {"const": "observation.schema.json"},
+    "examples": {"const": "examples.json"},
+    "comparison": {"const": {"mode": "exact", "fields": ["state"]}},
+    "laws": {"const": ["CANCEL-01", "CANCEL-02", "CANCEL-03", "CANCEL-04"]},
+    "limits": {
+      "type": "object",
+      "required": ["max_examples", "max_sequence_length", "timeout_ms", "max_response_bytes", "concurrency"],
+      "additionalProperties": false,
+      "properties": {
+        "max_examples": {"type": "integer", "minimum": 1, "maximum": 1000},
+        "max_sequence_length": {"type": "integer", "minimum": 1, "maximum": 10},
+        "timeout_ms": {"type": "integer", "minimum": 1, "maximum": 5000},
+        "max_response_bytes": {"type": "integer", "minimum": 1, "maximum": 65536},
+        "concurrency": {"type": "integer", "const": 1}
+      }
+    }
+  }
+}

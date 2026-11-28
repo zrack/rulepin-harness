@@ -1,0 +1,90 @@
+[
+  {
+    "id": "reserve-then-checkout",
+    "start": "AVAILABLE",
+    "operations": [
+      "reserve",
+      "checkout"
+    ],
+    "expected": [
+      "HELD",
+      "CHECKED_OUT"
+    ]
+  },
+  {
+    "id": "checkout-then-reserve",
+    "start": "AVAILABLE",
+    "operations": [
+      "checkout",
+      "reserve"
+    ],
+    "expected": [
+      "AVAILABLE",
+      "HELD"
+    ]
+  },
+  {
+    "id": "loan-cycle",
+    "start": "AVAILABLE",
+    "operations": [
+      "reserve",
+      "checkout",
+      "return"
+    ],
+    "expected": [
+      "HELD",
+      "CHECKED_OUT",
+      "AVAILABLE"
+    ]
+  },
+  {
+    "id": "repeat-held",
+    "start": "HELD",
+    "operations": [
+      "reserve",
+      "reserve",
+      "return",
+      "checkout",
+      "checkout"
+    ],
+    "expected": [
+      "HELD",
+      "HELD",
+      "HELD",
+      "CHECKED_OUT",
+      "CHECKED_OUT"
+    ]
+  },
+  {
+    "id": "repeat-checked-out",
+    "start": "CHECKED_OUT",
+    "operations": [
+      "reserve",
+      "checkout",
+      "return",
+      "return",
+      "reserve"
+    ],
+    "expected": [
+      "CHECKED_OUT",
+      "CHECKED_OUT",
+      "AVAILABLE",
+      "AVAILABLE",
+      "HELD"
+    ]
+  },
+  {
+    "id": "return-available",
+    "start": "AVAILABLE",
+    "operations": [
+      "return",
+      "return",
+      "checkout"
+    ],
+    "expected": [
+      "AVAILABLE",
+      "AVAILABLE",
+      "AVAILABLE"
+    ]
+  }
+]

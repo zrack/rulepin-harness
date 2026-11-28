@@ -1,0 +1,6 @@
+[
+  {"start":"QUEUED","expected":["CANCELLED","CANCELLED"]},
+  {"start":"RUNNING","expected":["CANCELLED","CANCELLED"]},
+  {"start":"CANCELLED","expected":["CANCELLED","CANCELLED"]},
+  {"start":"COMPLETED","expected":["COMPLETED","COMPLETED"]}
+]

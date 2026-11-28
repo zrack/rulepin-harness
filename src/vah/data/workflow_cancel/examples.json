@@ -1,0 +1,34 @@
+[
+  {
+    "scenario_id": "cancel-queued",
+    "contract_id": "workflow.cancel",
+    "contract_version": "1.0.0",
+    "initial_state": {"state": "QUEUED"},
+    "steps": [{"operation": "cancel", "input": {}}, {"operation": "cancel", "input": {}}],
+    "expected_observations": [{"state": "CANCELLED"}, {"state": "CANCELLED"}]
+  },
+  {
+    "scenario_id": "cancel-running",
+    "contract_id": "workflow.cancel",
+    "contract_version": "1.0.0",
+    "initial_state": {"state": "RUNNING"},
+    "steps": [{"operation": "cancel", "input": {}}, {"operation": "cancel", "input": {}}],
+    "expected_observations": [{"state": "CANCELLED"}, {"state": "CANCELLED"}]
+  },
+  {
+    "scenario_id": "cancel-cancelled",
+    "contract_id": "workflow.cancel",
+    "contract_version": "1.0.0",
+    "initial_state": {"state": "CANCELLED"},
+    "steps": [{"operation": "cancel", "input": {}}, {"operation": "cancel", "input": {}}],
+    "expected_observations": [{"state": "CANCELLED"}, {"state": "CANCELLED"}]
+  },
+  {
+    "scenario_id": "cancel-completed",
+    "contract_id": "workflow.cancel",
+    "contract_version": "1.0.0",
+    "initial_state": {"state": "COMPLETED"},
+    "steps": [{"operation": "cancel", "input": {}}, {"operation": "cancel", "input": {}}],
+    "expected_observations": [{"state": "COMPLETED"}, {"state": "COMPLETED"}]
+  }
+]

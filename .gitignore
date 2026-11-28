@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+.coverage
+dist/
+build/
+
+# Generated case evidence and local packaging metadata
+runs/
+.hypothesis/
+*.egg-info/
+
+# Machine-specific paths to pinned verification tools
+.vah-tools.local.json

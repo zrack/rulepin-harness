@@ -1,0 +1,37 @@
+name: Project integrity
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  project-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # Includes the reviewed base parent of a pull request's merge commit.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install '.[test]'
+      - name: Report changes to approved behavior
+        if: github.event_name == 'pull_request'
+        env:
+          REVIEWED_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if vah drift --baseline "$REVIEWED_BASE"; then
+            echo "Behavioral sources match the PR base \`$REVIEWED_BASE\`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            status=$?
+            if [ "$status" -ne 1 ]; then exit "$status"; fi
+            echo "::warning::Behavioral sources changed. Review the before-and-after diff in this step."
+            echo "**Behavioral drift detected** against \`$REVIEWED_BASE\`. See the change report in the job log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - run: python -m pytest -q

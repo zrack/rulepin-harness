@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "verified-application-harness"
+version = "0.1.0.dev0"
+description = "Local-first behavioral conformance testing for explicitly enrolled applications"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = ["jsonschema==4.26.0", "hypothesis==6.170.22"]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[project.scripts]
+vah = "vah.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+vah = ["data/workflow_cancel/*.json", "data/library_loan/*.json"]
+
+[tool.setuptools.data-files]
+"share/verified-application-harness/model" = ["contracts/workflow-cancel/model/*.bend", "contracts/workflow-cancel/model/*.mjs", "contracts/workflow-cancel/model/*.json"]
+"share/verified-application-harness/dafny" = ["contracts/workflow-cancel/dafny/*.dfy"]
+"share/verified-application-harness/lean" = ["contracts/workflow-cancel/lean/*.lean"]
+"share/verified-application-harness/library-loan/bend" = ["contracts/library-loan/bend/*.bend", "contracts/library-loan/bend/*.mjs"]
+"share/verified-application-harness/library-loan/dafny" = ["contracts/library-loan/dafny/*.dfy"]
+"share/verified-application-harness/library-loan/lean" = ["contracts/library-loan/lean/*.lean"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,47 @@
+{
+  "id": "library.loan",
+  "version": "1.0.0",
+  "target_profile": "local-library",
+  "limits": {
+    "max_examples": 100,
+    "max_sequence_length": 10,
+    "timeout_ms": 1000,
+    "max_response_bytes": 4096
+  },
+  "states": [
+    "AVAILABLE",
+    "HELD",
+    "CHECKED_OUT"
+  ],
+  "operations": {
+    "reserve": {
+      "law": "LOAN-01",
+      "transitions": {
+        "AVAILABLE": "HELD",
+        "HELD": "HELD",
+        "CHECKED_OUT": "CHECKED_OUT"
+      }
+    },
+    "checkout": {
+      "law": "LOAN-02",
+      "transitions": {
+        "AVAILABLE": "AVAILABLE",
+        "HELD": "CHECKED_OUT",
+        "CHECKED_OUT": "CHECKED_OUT"
+      }
+    },
+    "return": {
+      "law": "LOAN-03",
+      "transitions": {
+        "AVAILABLE": "AVAILABLE",
+        "HELD": "HELD",
+        "CHECKED_OUT": "AVAILABLE"
+      }
+    }
+  },
+  "reference_model": {
+    "profile": "library-loan-v1",
+    "engine": "python",
+    "proof_policy": "none"
+  }
+}
