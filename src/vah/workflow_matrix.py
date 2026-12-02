@@ -7,9 +7,11 @@ from pathlib import Path
 from time import perf_counter
 
 from . import matrix as archived
+from .contracts import canonical_case
 from .engine_registry import ENGINES
 from .matrix import predictions
 from .matrix_store import MatrixStore, read_matrix
+from .replay_compat import canonical_failure, legacy_profile, legacy_proof_ok, legacy_trial, same_replay_tools
 from .scorecard import render
 from .target import TargetError
 from .workflow_profiles import get_profile
@@ -172,17 +174,19 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
     if variant not in profile.counterexamples:
         raise ValueError("select a recorded engine and mutant")
     current = profile.project_identity(contract)
-    previous = {**current, "implementation": {**current["implementation"], **_PRE_REDACTION}}
-    if identity not in (current, previous):
+    cancellation = profile.name == "cancellation"
+    legacy = legacy_profile(current, contract, cancellation=cancellation)
+    previous = {**legacy, "implementation": {**legacy["implementation"], **_PRE_REDACTION}}
+    migrated = identity in (legacy, previous)
+    if identity != current and not migrated:
         raise ValueError("contract identity differs from the retained profile")
-    legacy_library = identity == previous and profile.name == "library-loan"
+    spelling_changed = migrated and cancellation
+    runner_pin = _PRE_REDACTION["workflow_matrix.py"] if identity == previous else None
 
     def trial_identity(proof):
         result = profile.trial_identity(contract, variant, engine, proof)
-        if legacy_library:
-            result["runner_sha256"] = _PRE_REDACTION["workflow_matrix.py"]
-            result["components"]["workflow_matrix.py"] = result["runner_sha256"]
-        return result
+        return (legacy_trial(result, contract, engine, cancellation=cancellation, runner_pin=runner_pin)
+                if migrated else result)
 
     try:
         card = read("scorecard.json")
@@ -193,7 +197,8 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
                 or card["scenario_sha256"] != digests["scenarios.json"] or engine not in card["engines"]
                 or trial["variant"] != variant or trial["scenario_sha256"] != digests["scenarios.json"]
                 or trial["proof_sha256"] != digests[f"{engine}/proof.json"] or trial["integration"] != "COMPLETE"
-                or trial["conformance"] != "FAIL" or not profile.proof_ok(engine, retained)
+                or trial["conformance"] != "FAIL"
+                or not (legacy_proof_ok(engine, retained) if spelling_changed else profile.proof_ok(engine, retained))
                 or trial["identity"] != trial_identity(retained)):
             raise ValueError("retained counterexample has inconsistent identity, proof or scenario evidence")
         matches = [c for c in cases if c["scenario_id"] == case_id]
@@ -201,11 +206,21 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
         if len(matches) != 1 or len(failures) != 1:
             raise ValueError("expected one retained counterexample with the requested ID")
         contract.validate_case(matches[0])
+        case, failure = matches[0], failures[0]
+        if spelling_changed:
+            case, failure = canonical_case(case), canonical_failure(failure)
     except (KeyError, IndexError, TypeError) as exc:
         raise ValueError("invalid retained workflow evidence") from exc
     with tempfile.TemporaryDirectory(prefix="vah-replay-") as tmp:
         proof, oracle = profile.prepare(engine, Path(tmp) / engine, tools)
-        if (not profile.proof_ok(engine, proof) or oracle is None
-                or trial["identity"] != trial_identity(proof)):
+        if not profile.proof_ok(engine, proof) or oracle is None:
             raise ValueError("engine proof or model identity could not be reproduced")
-        return _replay_case(profile, oracle, matches[0], failures[0], variant, profile.transitions(contract))
+        fresh = profile.trial_identity(contract, variant, engine, proof) if spelling_changed else trial_identity(proof)
+        matches_identity = (same_replay_tools(trial["identity"], fresh) if spelling_changed
+                            else trial["identity"] == fresh)
+        if not matches_identity:
+            raise ValueError("engine proof or model identity could not be reproduced")
+        result = _replay_case(profile, oracle, case, failure, variant, profile.transitions(contract))
+        if spelling_changed:
+            result["migration"] = "CANCELLED-to-CANCELED"
+        return result

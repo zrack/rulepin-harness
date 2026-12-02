@@ -24,7 +24,7 @@ def test_changed_bend_law_is_reported_before_any_tool_runs(tmp_path):
     copy = tmp_path / "source"
     shutil.copytree(source, copy)
     laws = copy / "LAWS.bend"
-    laws.write_text(laws.read_text().replace("== Workflow.Completed{}", "== Workflow.Cancelled{}"))
+    laws.write_text(laws.read_text().replace("== Workflow.Completed{}", "== Workflow.Canceled{}"))
     # Paths exist so the law pin is exercised. These executables must never be invoked.
     tools = {name: Path(sys.executable) for name in ("bend", "kernel", "node")}
     report, oracle = prepare(copy, tmp_path / "work", tools)

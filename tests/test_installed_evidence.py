@@ -160,7 +160,7 @@ def assert_omitted(folder, result):
         assert file.is_file() and not file.name.endswith(".pending")
         assert file.stat().st_mode & 0o077 == 0
         output += file.read_bytes()
-    for value in (b"QUEUED", b"RUNNING", b"COMPLETED", b"CANCELLED", b"AVAILABLE", b"CHECKED_OUT",
+    for value in (b"QUEUED", b"RUNNING", b"COMPLETED", b"CANCELED", b"CANCELLED", b"AVAILABLE", b"CHECKED_OUT",
                   b"HELD", b"cancel-completed", b"CANARY-UNTRUSTED"):
         assert value not in output, value
 

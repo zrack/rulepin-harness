@@ -60,7 +60,7 @@ def edit(repo, path, before, after):
 
 def repair_targets(repo):
     edit(repo, "src/vah/fixture.py",
-         '        elif self.job_state == "COMPLETED" and self.variant == "M2":\n            self.job_state = "CANCELLED"\n',
+         '        elif self.job_state == "COMPLETED" and self.variant == "M2":\n            self.job_state = "CANCELED"\n',
          "")
     edit(repo, LOAN_TARGET, '(self.state == "HELD" or (self.variant == "M2" and self.state == "AVAILABLE"))',
          'self.state == "HELD"')
@@ -138,9 +138,9 @@ def test_all_reference_model_implementations_have_independent_diffs(repo):
     edits = {
         "src/vah/oracle.py": ('if self._state in ("QUEUED", "RUNNING"):', 'if self._state == "QUEUED":'),
         "contracts/workflow-cancel/model/model.bend": ("case Completed{}:\n      Completed{}",
-                                                       "case Completed{}:\n      Cancelled{}"),
-        "contracts/workflow-cancel/dafny/Model.dfy": ("Completed => Completed", "Completed => Cancelled"),
-        "contracts/workflow-cancel/lean/Model.lean": (".completed => .completed", ".completed => .cancelled"),
+                                                       "case Completed{}:\n      Canceled{}"),
+        "contracts/workflow-cancel/dafny/Model.dfy": ("Completed => Completed", "Completed => Canceled"),
+        "contracts/workflow-cancel/lean/Model.lean": (".completed => .completed", ".completed => .canceled"),
         "src/vah/loan_oracle.py": ('("AVAILABLE", "reserve"): "HELD"', '("AVAILABLE", "reserve"): "AVAILABLE"'),
         "contracts/library-loan/bend/model.bend": ("case Available{}:\n      Held{}", "case Available{}:\n      Available{}"),
         "contracts/library-loan/dafny/Model.dfy": ("Reserve then Held", "Reserve then Available"),

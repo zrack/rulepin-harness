@@ -2,8 +2,8 @@ import Laws
 
 open Workflow
 
-example : cancel .queued = .cancelled ∧ cancel .running = .cancelled := cancel_01
-example : cancel .cancelled = .cancelled := cancel_02
+example : cancel .queued = .canceled ∧ cancel .running = .canceled := cancel_01
+example : cancel .canceled = .canceled := cancel_02
 example : cancel .completed = .completed := cancel_03
 example (s : State) : cancel (cancel s) = cancel s := cancel_04 s
 

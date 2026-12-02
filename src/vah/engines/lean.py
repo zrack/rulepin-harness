@@ -7,28 +7,30 @@ import subprocess
 from pathlib import Path
 from time import perf_counter
 
+from ..contracts import canonical_state
+
 VERSION = "Lean (version 4.34.0, arm64-apple-darwin24.6.0, commit 293d5d0c0c3f3dded4688b3ccd6a33939ac5102b, Release)"
 BINARY_SHA = "1b370cfcbf44e80d1b004ab1b1ab9a4c73951f9f7c242140bcff9bc577576554"
 SHARED_SHA = "2c4cdca4a03ef56e2c37e3d1ecd202ae5310e146e41580c6036770965ea93ef6"
 ARCHIVE_SHA = "69f263fa6e21bbc2466bbfb1affcd92479ee2714c883a07de548e099a5922932"
 SOURCE_PINS = {
-    "Model.lean": "9039e35ae80f435c5dda862c3cc2c2f16790dc69b426566177134a4936d9064f",
-    "Laws.lean": "5e5ae71fb92537c860d1b5b6d3e72e00b4e7f5439e22548e1ff81449da314882",
-    "Audit.lean": "ff313c0c5ed571799eaa2abedde2f6ec2ab2f722e3812d45b6b845883655dfc5",
-    "Bridge.lean": "7512a4d8d75fe01354c17f95042629c700b77f214017772339e5be617b47d498",
+    "Model.lean": "82e5ffd64b2101d622449431284ae35e6941fe188c7eb982ceac83bfbbcc9cd2",
+    "Laws.lean": "cb5313309ac94a966d414fa51f9f3a5959a8c7311fb0d50f5caf9484a6615e7c",
+    "Audit.lean": "0f7088f1ce8ae5ffef9c686ec7627628a42a527b0c331f509bb4942824d0d013",
+    "Bridge.lean": "66ae542117b3b7da2b669f41c15daf86f4e9c04c1093343cc5eecc63cc5a9d5a",
 }
 MODULES = ("Model.lean", "Laws.lean", "Audit.lean", "Bridge.lean")
 AXIOM_REPORT = [f"'Workflow.cancel_0{i}' does not depend on any axioms" for i in range(1, 5)]
 FORBIDDEN = re.compile(r"\b(sorry|admit|sorryAx|axiom|constant|unsafe|partial|extern|implemented_by|native_decide|run_tac|run_cmd|elab|macro|set_option)\b")
-STATES = ("QUEUED", "RUNNING", "CANCELLED", "COMPLETED")
-TABLE = """  | .queued => .cancelled
-  | .running => .cancelled
-  | .cancelled => .cancelled
+STATES = ("QUEUED", "RUNNING", "CANCELED", "COMPLETED")
+TABLE = """  | .queued => .canceled
+  | .running => .canceled
+  | .canceled => .canceled
   | .completed => .completed"""
-EXTRACTED = """private def cancelledResult : State := .cancelled
+EXTRACTED = """private def canceledResult : State := .canceled
 
 def cancel : State → State
-""" + TABLE.replace("=> .cancelled", "=> cancelledResult")
+""" + TABLE.replace("=> .canceled", "=> canceledResult")
 
 
 def _digest(path):
@@ -87,7 +89,8 @@ def _batch(lean, directory, runtime_hashes, scenarios):
     rows, lengths = [], []
     for scenario in scenarios:
         initial, steps = scenario["initial_state"], scenario["steps"]
-        if set(initial) != {"state"} or initial["state"] not in STATES or not 1 <= len(steps) <= 10:
+        if (set(initial) != {"state"} or canonical_state(initial["state"]) not in STATES
+                or not 1 <= len(steps) <= 10):
             raise ValueError("Invalid Lean bridge initial state or sequence budget")
         if any(step != {"operation": "cancel", "input": {}} for step in steps):
             raise ValueError("Lean bridge supports only the declared cancel operation")
@@ -142,7 +145,7 @@ def prepare(source: Path, work: Path, tools: dict[str, Path]):
         model = modules["Model.lean"]
         if model.count(TABLE) != 1:
             raise ValueError("Cannot apply the declared controls to this model revision")
-        variants = {"valid": model, "negative": model.replace("| .completed => .completed", "| .completed => .cancelled"),
+        variants = {"valid": model, "negative": model.replace("| .completed => .completed", "| .completed => .canceled"),
                     "restored": model, "refactor": model.replace("def cancel : State → State\n" + TABLE, EXTRACTED)}
         if variants["refactor"] == model:
             raise ValueError("Refactor control did not change the model")
@@ -165,7 +168,7 @@ def prepare(source: Path, work: Path, tools: dict[str, Path]):
 
         golden = [{"initial_state": {"state": state}, "steps": [{"operation": "cancel", "input": {}}] * 2}
                   for state in STATES]
-        expected = [[{"state": state}] * 2 for state in ("CANCELLED", "CANCELLED", "CANCELLED", "COMPLETED")]
+        expected = [[{"state": state}] * 2 for state in ("CANCELED", "CANCELED", "CANCELED", "COMPLETED")]
         started = perf_counter()
         observed = oracle(golden)
         report["bridge_golden"] = {"start_states": list(STATES), "actual": observed, "expected": expected,

@@ -4,9 +4,11 @@ import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from uuid import uuid4
 
+from .contracts import canonical_state
+
 
 VARIANTS = ("correct", "M1", "M2", "M3")
-STATES = ("QUEUED", "RUNNING", "CANCELLED", "COMPLETED")
+STATES = ("QUEUED", "RUNNING", "CANCELED", "COMPLETED")
 
 
 class WorkflowFixture(HTTPServer):
@@ -22,16 +24,16 @@ class WorkflowFixture(HTTPServer):
         super().__init__(("127.0.0.1", 0), WorkflowHandler)
 
     def reset_job(self, state: str) -> None:
-        self.job_state = state
+        self.job_state = canonical_state(state)
         self.cancel_count = 0
 
     def cancel_job(self) -> None:
         if self.job_state in ("QUEUED", "RUNNING"):
             if self.variant != "M1":
-                self.job_state = "CANCELLED"
+                self.job_state = "CANCELED"
         elif self.job_state == "COMPLETED" and self.variant == "M2":
-            self.job_state = "CANCELLED"
-        elif self.job_state == "CANCELLED" and self.variant == "M3" and self.cancel_count:
+            self.job_state = "CANCELED"
+        elif self.job_state == "CANCELED" and self.variant == "M3" and self.cancel_count:
             self.job_state = "RUNNING"
         self.cancel_count += 1
 
@@ -70,7 +72,8 @@ class WorkflowHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == f"{base}/reset":
-            if not isinstance(payload, dict) or set(payload) != {"state"} or payload["state"] not in STATES:
+            if (not isinstance(payload, dict) or set(payload) != {"state"}
+                    or canonical_state(payload["state"]) not in STATES):
                 self._reply(400, {"error": "invalid initial state"})
                 return
             self.server.reset_job(payload["state"])

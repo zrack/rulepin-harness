@@ -20,7 +20,7 @@ In the bundled library example, a copy must be reserved before checkout. The har
 
 **A formal engine checks a rule across the inputs covered by a model.** We write a small model of the relevant behavior and state what must always hold. The verifier checks the rule under the model's assumptions, including combinations we may never have put in a test case. We also deliberately break the model and require the verifier to reject it under the unchanged rule. The harness runs the verified model on the same cases as Python and compares those expectations with the application responses.
 
-**Why these three languages?** Consider a Rust or C# function that accepts a `JobState` and returns a `JobState`. The code can type-check with either `COMPLETED` or `CANCELLED` in the branch for a completed job. Both are valid states. The business rule requires `cancel(COMPLETED)` to return `COMPLETED`. We chose tools that can check that specific relationship between inputs and outputs in an executable model. [Rust enums](https://doc.rust-lang.org/stable/reference/types/enum.html) · [C# type system](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/)
+**Why these three languages?** Consider a Rust or C# function that accepts a `JobState` and returns a `JobState`. The code can type-check with either `COMPLETED` or `CANCELED` in the branch for a completed job. Both are valid states. The business rule requires `cancel(COMPLETED)` to return `COMPLETED`. We chose tools that can check that specific relationship between inputs and outputs in an executable model. [Rust enums](https://doc.rust-lang.org/stable/reference/types/enum.html) · [C# type system](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/)
 
 Bend 2 and Lean 4 represent a rule as a proposition and a proof as a term of the corresponding type. Bend 2 started the experiment with proofs checked by BendTT. Lean 4 gives us an independently written theorem and a proof checked by Lean's kernel. Dafny expresses the rule as a contract, such as an `ensures` clause that states what must be true after the function returns. Dafny uses a solver to verify that contract and can compile the reference model to Python. Each approach gives us a checked model and an executable reference for the same cases. [Bend guide](https://github.com/bendlang/bend/blob/main/guide/GUIDE.md) · [Lean proofs](https://lean-lang.org/doc/reference/latest/Tactic-Proofs/) · [Dafny verification](https://dafny.org/dafny/VerificationOptimization/VerificationOptimization)
 
@@ -30,7 +30,7 @@ Rust and C# can be the application under test. With a suitable adapter, either c
 | --- | --- |
 | **Dafny** | The first formal check for an important rule change. Dafny's solver verifies a contract against the model. It rejected a model change that let cancellation change a completed job's state. |
 | **Lean 4** | An independently written proof for a high-impact rule. Lean's kernel checks the proof, and the harness audits its axiom dependencies. The cancellation theorems passed with an empty axiom dependency list. |
-| **Bend 2** | An alternative way to express and verify workflow rules. Bend 2 was our first proof-capable reference for job cancellation. Its BendTT checker rejected the model that let a completed job become cancelled. We keep Bend 2 in the shared matrix to see how another proof and execution path handles the same workflows. |
+| **Bend 2** | An alternative way to express and verify workflow rules. Bend 2 was our first proof-capable reference for job cancellation. Its BendTT checker rejected the model that let a completed job become canceled. We keep Bend 2 in the shared matrix to see how another proof and execution path handles the same workflows. |
 
 The proof result covers the stated rule in the model. The application result covers the cases we actually ran. Keep Python in the regular test suite, add a formal engine when the rule changes, and use the full matrix when changing the harness, its adapters, or their toolchains. [Run the engine comparison](#run-a-formal-check)
 
@@ -60,7 +60,7 @@ Run the deliberately broken fixture.
 vah run --variant M2
 ```
 
-Expect exit `1`. The first mismatch is `CANCEL-03: expected COMPLETED, observed CANCELLED`. Copy the UUID at the start of the first output line and replace `RUN_ID` below.
+Expect exit `1`. The first mismatch is `CANCEL-03: expected COMPLETED, observed CANCELED`. Copy the UUID at the start of the first output line and replace `RUN_ID` below.
 
 ```sh
 vah replay --run RUN_ID --case cancel-completed
@@ -68,13 +68,15 @@ vah replay --run RUN_ID --case cancel-completed
 
 Expect exit `1` again. The replay executes one saved case against a fresh copy of the same fixture. Each run has its own `runs/<run-id>/run.json`. The replay report identifies its source in `replay_of`.
 
+The cancellation workflow accepts `CANCELLED` as an input alias and emits `CANCELED` in new results. The `cancel-cancelled` scenario ID remains valid. Both replay commands can read v0.1.0 evidence after verifying its original integrity and identity. They use the current spelling in new results and leave the retained files as recorded.
+
 ## Choose a use case
 
 ![Engine guide. Python compares expected and observed app results for routine tests and replay. Dafny checks modeled rules and is the first formal check for an important rule change. Lean 4 checks an independent proof for a high-impact rule. Bend 2 checks workflow rules with BendTT to compare proof paths. Run all four for harness, adapter, or toolchain changes.](docs/design/infographics/when-to-use-the-harness.png)
 
 | Use case | Start here |
 | --- | --- |
-| **One workflow rule.** Cancelling a completed job preserves its state. | Run the [local demo](#run-the-local-demo), then [replay the failure](#replay-a-saved-failure). |
+| **One workflow rule.** Canceling a completed job preserves its state. | Run the [local demo](#run-the-local-demo), then [replay the failure](#replay-a-saved-failure). |
 | **Several operations.** A library copy requires a reservation before checkout. | Run `vah matrix --workflow library-loan --engine python`. The cases check the state after each operation. |
 | **A rule that applies across many inputs.** A rejected refund preserves the account balance for every valid amount. | Define expected results for representative amounts and boundaries. Add a formal check when changing the rule. Start with the [enrollment guide](ARCHITECTURE.md#enroll-a-rule-in-your-own-application). |
 | **An implementation repair.** Confirm the approved rule and cases are unchanged. | Run `vah drift --baseline REVIEWED_COMMIT` in a Git checkout, substituting the approved commit SHA. [Drift guide](docs/onboarding/ENGINE_MATRIX.md#review-behavioral-drift) |

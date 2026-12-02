@@ -9,9 +9,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
 
-from .contracts import load_contract
+from .contracts import canonical_case, canonical_observation, load_contract
 from .engine_registry import ENGINES, prepare_engine, proof_satisfied
 from .matrix_store import MatrixStore, read_matrix
+from .replay_compat import canonical_failure, legacy_profile, legacy_proof_ok, legacy_trial, same_replay_tools
 from .runner import compare_case, identities
 from .scenarios import freeze_scenarios
 from .target import VARIANTS, TargetError, local_target
@@ -52,6 +53,8 @@ def predictions(contract, oracle, cases):
             raise ValueError("oracle returned an incomplete observation sequence")
         for item in outputs:
             contract.validate_observation(item)
+    if contract.manifest["id"] == "workflow.cancel":
+        result = [[canonical_observation(item) for item in outputs] for outputs in result]
     return result, elapsed
 
 
@@ -208,7 +211,10 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
         raise ValueError("select a recorded engine and mutant")
     read, digests = read_matrix(root, run_id)
     contract = load_contract()
-    if read("profile.json") != project_identity(contract):
+    identity = read("profile.json")
+    current = project_identity(contract)
+    migrated = identity == legacy_profile(current, contract, cancellation=True)
+    if identity != current and not migrated:
         raise ValueError("contract identity differs from the retained profile")
     scenarios = read("scenarios.json")["cases"]
     original_run = read(f"{engine}/{variant}.json")
@@ -216,17 +222,32 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
     if (original_run["scenario_sha256"] != digests["scenarios.json"]
             or original_run["proof_sha256"] != digests[f"{engine}/proof.json"]
             or original_run["integration"] != "COMPLETE" or original_run["conformance"] != "FAIL"
-            or not proof_satisfied(engine, recorded_proof)):
+            or not proof_satisfied(engine, recorded_proof)
+            or (migrated and not legacy_proof_ok(engine, recorded_proof, archived=True))):
         raise ValueError("retained counterexample has inconsistent proof or scenario evidence")
     matches = [c for c in scenarios if c["scenario_id"] == case_id]
     observations = [r for r in original_run["cases"] if r["scenario_id"] == case_id and r["status"] == "FAIL"]
     if len(matches) != 1 or len(observations) != 1:
         raise ValueError("expected one retained counterexample with the requested ID")
     contract.validate_case(matches[0])
+    retained = trial_identity(contract, variant, engine, recorded_proof)
+    if migrated:
+        retained = legacy_trial(retained, contract, engine, cancellation=True)
+    if original_run["identity"] != retained:
+        raise ValueError("retained counterexample has inconsistent identity")
     with tempfile.TemporaryDirectory(prefix="vah-replay-") as tmp:
         proof, oracle = prepare_engine(engine, Path(tmp) / engine, tools)
-        if (not proof_satisfied(engine, proof) or oracle is None
-                or original_run["identity"] != trial_identity(contract, variant, engine, proof)
-                or original_run["identity"] != trial_identity(contract, variant, engine, recorded_proof)):
+        if not proof_satisfied(engine, proof) or oracle is None:
             raise ValueError("engine proof or model identity could not be reproduced")
-        return replay_trial(contract, oracle, matches[0], observations[0], variant, transition_table(contract))
+        fresh = trial_identity(contract, variant, engine, proof)
+        case, failure = matches[0], observations[0]
+        if migrated:
+            if not same_replay_tools(retained, fresh):
+                raise ValueError("engine proof or model identity could not be reproduced")
+            case, failure = canonical_case(case), canonical_failure(failure)
+        elif retained != fresh:
+            raise ValueError("engine proof or model identity could not be reproduced")
+        result = replay_trial(contract, oracle, case, failure, variant, transition_table(contract))
+        if migrated:
+            result["migration"] = "CANCELLED-to-CANCELED"
+        return result

@@ -85,3 +85,12 @@ def test_v1_counterexample_replays_through_workflow_dispatch(tmp_path):
     assert read("scorecard.json")["format"] == "vah.scorecard/1"
     replay = workflow_matrix.replay_matrix(tmp_path, folder.name, "python", "M2", "cancel-completed", {})
     assert replay["reproduced"] and replay["trial"]["conformance"] == "FAIL"
+
+
+@pytest.mark.parametrize("engine", ["bend", "dafny", "lean"])
+def test_formal_oracles_accept_legacy_input_and_return_canonical_state(tmp_path, formal_tools, engine):
+    profile = get_profile("cancellation")
+    proof, oracle = profile.prepare(engine, tmp_path / engine, formal_tools)
+    assert profile.proof_ok(engine, proof), proof
+    case = dict(profile.contract.examples[2], initial_state={"state": "CANCELLED"})
+    assert oracle(matrix.model_inputs([case])) == [[{"state": "CANCELED"}, {"state": "CANCELED"}]]

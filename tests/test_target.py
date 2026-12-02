@@ -8,8 +8,8 @@ class LocalTargetTests(TestCase):
     def test_correct_service_cancels_twice_from_each_initial_state(self):
         with local_target() as target:
             for state, expected in (
-                ("QUEUED", "CANCELLED"), ("RUNNING", "CANCELLED"),
-                ("CANCELLED", "CANCELLED"), ("COMPLETED", "COMPLETED"),
+                ("QUEUED", "CANCELED"), ("RUNNING", "CANCELED"),
+                ("CANCELED", "CANCELED"), ("CANCELLED", "CANCELED"), ("COMPLETED", "COMPLETED"),
             ):
                 with self.subTest(state=state):
                     target.reset(state)
@@ -19,8 +19,8 @@ class LocalTargetTests(TestCase):
     def test_mutant_services_exhibit_independent_repeatable_faults(self):
         for variant, initial, expected in (
             ("M1", "QUEUED", ["QUEUED"]),
-            ("M2", "COMPLETED", ["CANCELLED"]),
-            ("M3", "RUNNING", ["CANCELLED", "RUNNING"]),
+            ("M2", "COMPLETED", ["CANCELED"]),
+            ("M3", "RUNNING", ["CANCELED", "RUNNING"]),
         ):
             with self.subTest(variant=variant), local_target(variant) as target:
                 for _ in range(2):
@@ -34,7 +34,7 @@ class LocalTargetTests(TestCase):
             with self.assertRaisesRegex(TargetError, "HTTP 409"):
                 right.execute("cancel", {})
             right.reset("RUNNING")
-            self.assertEqual(right.execute("cancel", {}), {"state": "CANCELLED"})
+            self.assertEqual(right.execute("cancel", {}), {"state": "CANCELED"})
             self.assertEqual(left.execute("cancel", {}), {"state": "COMPLETED"})
         with self.assertRaisesRegex(TargetError, "closed"):
             left.execute("cancel", {})

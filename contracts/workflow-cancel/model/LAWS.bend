@@ -1,14 +1,14 @@
 import Base
 import ./model.bend as Workflow
 
-# CANCEL-01: unfinished jobs become cancelled.
+# CANCEL-01: unfinished jobs become canceled.
 law cancel_01:
-  {Workflow.cancel(Workflow.Queued{}) == Workflow.Cancelled{} : Workflow.State} &
-  {Workflow.cancel(Workflow.Running{}) == Workflow.Cancelled{} : Workflow.State}
+  {Workflow.cancel(Workflow.Queued{}) == Workflow.Canceled{} : Workflow.State} &
+  {Workflow.cancel(Workflow.Running{}) == Workflow.Canceled{} : Workflow.State}
 
-# CANCEL-02: cancellation preserves a cancelled job.
+# CANCEL-02: cancellation preserves a canceled job.
 law cancel_02:
-  {Workflow.cancel(Workflow.Cancelled{}) == Workflow.Cancelled{} : Workflow.State}
+  {Workflow.cancel(Workflow.Canceled{}) == Workflow.Canceled{} : Workflow.State}
 
 # CANCEL-03: cancellation preserves a completed job.
 law cancel_03:

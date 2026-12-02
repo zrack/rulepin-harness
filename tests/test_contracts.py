@@ -28,8 +28,8 @@ class ContractTests(TestCase):
             self.assertEqual(observations, case["expected_observations"])
             states[case["initial_state"]["state"]] = [item["state"] for item in observations]
         self.assertEqual(states, {
-            "QUEUED": ["CANCELLED", "CANCELLED"], "RUNNING": ["CANCELLED", "CANCELLED"],
-            "CANCELLED": ["CANCELLED", "CANCELLED"], "COMPLETED": ["COMPLETED", "COMPLETED"],
+            "QUEUED": ["CANCELED", "CANCELED"], "RUNNING": ["CANCELED", "CANCELED"],
+            "CANCELED": ["CANCELED", "CANCELED"], "COMPLETED": ["COMPLETED", "COMPLETED"],
         })
 
     def test_manifest_rejects_scope_expansion_and_weakened_comparison(self):
@@ -84,7 +84,7 @@ class ContractTests(TestCase):
             {"contract_version": "wrong"}, {"initial_state": {"state": "NEW"}},
             {"steps": []}, {"steps": example["steps"] * 6},
             {"steps": [{"operation": "cancel", "input": {"id": 12}}]},
-            {"expected_observations": [{"state": "CANCELLED"}]}, {"unknown": True},
+            {"expected_observations": [{"state": "CANCELED"}]}, {"unknown": True},
         ]:
             with self.subTest(change=change), self.assertRaises(ContractError):
                 self.contract.validate_case(example | change)
@@ -116,6 +116,13 @@ class ContractTests(TestCase):
         previous = one.step("cancel", {})
         previous["state"] = "RUNNING"
         self.assertEqual(other.step("cancel", {}), {"state": "COMPLETED"})
-        self.assertEqual(one.step("cancel", {}), {"state": "CANCELLED"})
+        self.assertEqual(one.step("cancel", {}), {"state": "CANCELED"})
         with self.assertRaises(ValueError):
             one.step("resume", {})
+
+    def test_legacy_state_is_accepted_by_the_contract_and_oracle(self):
+        legacy = {"state": "CANCELLED"}
+        self.contract.validate_observation(legacy)
+        oracle = PythonOracle(legacy)
+        self.assertEqual(oracle.step("cancel", {}), {"state": "CANCELED"})
+        self.assertEqual(legacy, {"state": "CANCELLED"})

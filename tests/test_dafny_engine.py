@@ -51,11 +51,11 @@ class DafnyAdapterTests(unittest.TestCase):
             self.assertEqual(len({v["laws_sha256"] for v in report["checks"].values()}), 1)
             self.assertEqual(report["checks"]["valid"]["source_sha256"],
                              report["checks"]["restored"]["source_sha256"])
-            states = ("QUEUED", "RUNNING", "CANCELLED", "COMPLETED")
+            states = ("QUEUED", "RUNNING", "CANCELED", "COMPLETED")
             cases = [{"initial_state": {"state": state}, "steps": [{"operation": "cancel", "input": {}}] * 3}
                      for state in states]
             self.assertEqual(oracle(cases), [[{"state": answer}] * 3 for answer in
-                                              ("CANCELLED", "CANCELLED", "CANCELLED", "COMPLETED")])
+                                              ("CANCELED", "CANCELED", "CANCELED", "COMPLETED")])
             program = Path(directory) / "Workflow-py" / "module_.py"
             program.write_text(program.read_text() + "\n# unexpected change\n")
             with self.assertRaisesRegex(ValueError, "differs from its verified build"):

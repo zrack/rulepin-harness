@@ -7,7 +7,7 @@ import tempfile
 from time import perf_counter
 
 CORRECT_BRANCH = "case Completed{}:\n      Completed{}"
-BROKEN_BRANCH = "case Completed{}:\n      Cancelled{}"
+BROKEN_BRANCH = "case Completed{}:\n      Canceled{}"
 
 
 # These are the reviewed artifacts for this macOS arm64 feasibility profile.
@@ -117,7 +117,7 @@ def verify_bridge(record, directory, bend, node, environment, *, timings=None):
     success(build)
     bridge["module_sha256"] = sha256(directory / "compiled-model.mjs")
     cases = json.loads((directory / "bridge-cases.json").read_text())
-    if len(cases) != 4 or {case["start"] for case in cases} != {"QUEUED", "RUNNING", "COMPLETED", "CANCELLED"}:
+    if len(cases) != 4 or {case["start"] for case in cases} != {"QUEUED", "RUNNING", "COMPLETED", "CANCELED"}:
         raise ValueError("The golden bridge fixture must cover exactly the four distinct initial states")
     for case in cases:
         if len(case["expected"]) != 2:

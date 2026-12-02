@@ -17,7 +17,7 @@ def Laws.cancel_04(state):
       {==}
     case Workflow.Running{}:
       {==}
-    case Workflow.Cancelled{}:
+    case Workflow.Canceled{}:
       {==}
     case Workflow.Completed{}:
       {==}

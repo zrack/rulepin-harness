@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from http.client import HTTPConnection, HTTPException
 from threading import Thread
 
+from .contracts import canonical_state
 from .fixture import STATES, VARIANTS, WorkflowFixture
 
 
@@ -59,9 +60,11 @@ class _LocalTarget:
             connection.close()
 
     def reset(self, state: str) -> None:
-        if state not in STATES:
+        expected = canonical_state(state)
+        if expected not in STATES:
             raise TargetError("Unsupported initial fixture state")
-        if self._post("reset", {"state": state}) != {"state": state}:
+        response = self._post("reset", {"state": state})
+        if response not in ({"state": expected}, {"state": state}):
             raise TargetError("Fixture did not confirm the requested reset")
 
     def execute(self, operation: str, payload: dict) -> object:

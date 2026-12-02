@@ -3,13 +3,13 @@ namespace Workflow
 inductive State where
   | queued
   | running
-  | cancelled
+  | canceled
   | completed
 
 def cancel : State → State
-  | .queued => .cancelled
-  | .running => .cancelled
-  | .cancelled => .cancelled
+  | .queued => .canceled
+  | .running => .canceled
+  | .canceled => .canceled
   | .completed => .completed
 
 end Workflow
