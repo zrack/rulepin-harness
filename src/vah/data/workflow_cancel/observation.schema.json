@@ -5,6 +5,6 @@
   "required": ["state"],
   "additionalProperties": false,
   "properties": {
-    "state": {"enum": ["QUEUED", "RUNNING", "CANCELLED", "COMPLETED"]}
+    "state": {"enum": ["QUEUED", "RUNNING", "CANCELED", "COMPLETED", "CANCELLED"]}
   }
 }

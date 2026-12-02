@@ -1,5 +1,5 @@
-datatype JobState = Queued | Running | Cancelled | Completed
+datatype JobState = Queued | Running | Canceled | Completed
 
 function Cancel(state: JobState): JobState {
-  if state == Queued || state == Running then Cancelled else state
+  if state == Queued || state == Running then Canceled else state
 }

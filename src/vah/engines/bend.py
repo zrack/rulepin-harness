@@ -10,11 +10,11 @@ from ._bend_tools import capture, inspect_tools, sha256, success, verify_bridge,
 
 # Each pin comes from the independently recorded VAH-SPIKE-001 result.
 INPUT_PINS = {
-    "model.bend": "c5da2525f76fadb17beca7772adc53310de3b8885c0410d953255551539878e7",
-    "LAWS.bend": "4b47ae24083709ef88338e2875c87b5590cbdc592d15bd5b62dc34f160ed37df",
-    "PROOF.bend": "13e3cecf0a19892d2bff3d5f4a811af1689a660e74b5b72e3bf47f1a088393d2",
-    "bridge.mjs": "c1b9d66ba50e7208ed574ed9ba174c2a90e7586adf9b8bda1000db050f946c34",
-    "bridge-cases.json": "637fd757cb7b20eed0d9f7e7cef571864cdf10df8677358df36b0f4f1982baf9",
+    "model.bend": "abb21a967f478dcddb6b7aca6cd1a828c08f0bc6e60c52168da900705f625a31",
+    "LAWS.bend": "a56996f9eb348fd6dd6e6af45f24b821f3a20cadf83b182efe79b123970ba249",
+    "PROOF.bend": "a8731e3af68d7e073f178c715d0878b1f8c24bd3b9f4b3bd71e15f13425ac839",
+    "bridge.mjs": "835dc7b402259c6b1e2dbdd76a8a88fcd183d7b8912ee5f497a91c54132eaa59",
+    "bridge-cases.json": "dce84ded77adb1bbc134e1924a5cb8d0ddb855c926a3fa782df1dcce873fc2b1",
 }
 NODE_PIN = "92a0c4293164f55741d9b3fbf00bd61c50263ccfa847b583348f5eb5f64f6d08"
 STAGES = {"valid": "valid", "negative": "broken", "restored": "restored", "refactor": "refactor"}

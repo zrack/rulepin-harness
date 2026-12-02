@@ -7,9 +7,10 @@ from importlib.resources import files
 from pathlib import Path
 from uuid import uuid4
 
-from .contracts import ContractError
+from .contracts import ContractError, bundle_digest, canonical_case, canonical_observation, canonical_state
 from .evidence import EvidenceError, load_run, save_run
 from .oracle import PythonOracle
+from .replay_compat import legacy_run_identity
 from .target import VARIANTS, TargetError, local_target
 
 
@@ -45,17 +46,18 @@ def expected_steps(contract, scenario: dict) -> list[dict]:
         expected = [oracle.step(step["operation"], step["input"]) for step in scenario["steps"]]
     except ValueError as exc:
         raise ContractError("the Python oracle rejected a validated scenario") from exc
-    if expected != scenario["expected_observations"]:
+    if expected != [canonical_observation(row) for row in scenario["expected_observations"]]:
         raise ContractError("the Python oracle disagrees with the golden observations")
     return expected
 
 
 def compare_case(contract, target, scenario, expected, transitions, result) -> None:
-    observed_state = scenario["initial_state"]["state"]
+    observed_state = canonical_state(scenario["initial_state"]["state"])
     result["pending"] = {"phase": "reset"}
     target.reset(observed_state)
     previous = None
     for number, (step, wanted) in enumerate(zip(scenario["steps"], expected, strict=True), start=1):
+        wanted = canonical_observation(wanted)
         result["pending"] = {"phase": "execute", "step": number,
                              "operation": step["operation"], "expected": wanted}
         actual = target.execute(step["operation"], step["input"])
@@ -65,13 +67,14 @@ def compare_case(contract, target, scenario, expected, transitions, result) -> N
             # An invalid response may contain unexpected, sensitive data.
             result["pending"]["phase"] = "validate_observation"
             raise TargetError("target observation failed its declared schema") from exc
+        actual = canonical_observation(actual)
         # Use observed before/after states to attribute a law. Once the target
         # diverges, subsequent wire mismatches need not violate a fresh law.
         legal_next = transitions[observed_state]
         laws = []
         if actual["state"] != legal_next:
             laws.append({"QUEUED": "CANCEL-01", "RUNNING": "CANCEL-01",
-                         "CANCELLED": "CANCEL-02", "COMPLETED": "CANCEL-03"}[observed_state])
+                         "CANCELED": "CANCEL-02", "COMPLETED": "CANCEL-03"}[observed_state])
         if previous is not None and actual != previous:
             laws.append("CANCEL-04")
         diff = None
@@ -104,11 +107,13 @@ def execute(contract, variant: str, root: Path, *, saved_case=None, parent=None)
         if not scenarios or len(scenarios) > limits["max_examples"]:
             raise ContractError("required examples are empty or exceed the case budget")
         predictions = [expected_steps(contract, case) for case in scenarios]
-        transitions = {case["initial_state"]["state"]: case["expected_observations"][0]["state"]
+        transitions = {canonical_state(case["initial_state"]["state"]):
+                       canonical_state(case["expected_observations"][0]["state"])
                        for case in contract.examples}
         with local_target(variant, profile=manifest["target_profile"], timeout_ms=limits["timeout_ms"],
                           max_response_bytes=limits["max_response_bytes"]) as target:
             for case, expected in zip(scenarios, predictions, strict=True):
+                case = canonical_case(case)
                 result = {"scenario": case, "status": "INCONCLUSIVE", "observations": []}
                 report["cases"].append(result)
                 compare_case(contract, target, case, expected, transitions, result)
@@ -139,7 +144,10 @@ def replay(contract, root: Path, run_id: str, case_id: str):
     record = load_run(root, run_id)
     try:
         variant = record["identity"]["variant"]
-        if variant not in VARIANTS or record["identity"] != identities(contract, variant):
+        current = identities(contract, variant)
+        legacy = (record["identity"] != current and contract.digest == bundle_digest(contract.artifact_hashes)
+                  and record["identity"] == legacy_run_identity(current, contract))
+        if variant not in VARIANTS or (record["identity"] != current and not legacy):
             raise EvidenceError("contract or implementation identity differs from the retained run")
         matches = [entry["scenario"] for entry in record["cases"]
                    if entry["scenario"]["scenario_id"] == case_id]
@@ -149,4 +157,7 @@ def replay(contract, root: Path, run_id: str, case_id: str):
         contract.validate_case(matches[0])
     except (KeyError, TypeError) as exc:
         raise EvidenceError("invalid saved run contents") from exc
-    return execute(contract, variant, root, saved_case=matches[0], parent={"run_id": run_id, "case": case_id})
+    parent = {"run_id": run_id, "case": case_id}
+    if legacy:
+        parent["migration"] = "CANCELLED-to-CANCELED"
+    return execute(contract, variant, root, saved_case=matches[0], parent=parent)

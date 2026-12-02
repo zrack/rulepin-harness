@@ -11,6 +11,7 @@ import sys
 import time
 import zipfile
 
+from ..contracts import canonical_state
 
 DAFNY_VERSION = "4.11.0+fcb2042d6d043a2634f0854338c08feeaaaf4ae2"
 Z3_VERSION = "Z3 version 4.12.1 - 64 bit"
@@ -27,13 +28,13 @@ ASSETS = {
 # This finite profile accepts only the independently inspected source bytes.
 # Even a new attribute, assumption, include, or compiler option needs a new profile.
 PINS = {
-    "Model.dfy": "f1c5007d69ae53a11e2fe35f59fcd8a7ff8eea35b600ab33b22f3b85ba9e2b3d",
-    "Laws.dfy": "bd639634bd4fb92ddf6ec846377cdeb327fba1c3672f9a1ad37209bd6bdaa0e0",
-    "Driver.dfy": "b6d78ba5b5a6cc92dd4f93e7521fa3ed3ea3dc203351e4e08695ee98877f8d48",
-    "Refactor.dfy": "a22f2281032cff3e1dbf0a932df667906baa18783c190423816f23dcb2cac687",
+    "Model.dfy": "e225bc4125619681887a13bf439d0e0875cdec9e7a937ca1653cefd3ce1b305a",
+    "Laws.dfy": "602a91dc2022a065f60bf874004ac373b40449dcd645e5f1380c995e814e00b0",
+    "Driver.dfy": "4b22c85c62d9c619fb1589e5b3336166c48aafec3f91f34a5476d114b27b7d94",
+    "Refactor.dfy": "fde95858f3f61c4b9e5d2b09f1c724c634382135200586b45ff4b6c71994bdfb",
 }
 SYMBOLS = {"Cancel01", "Cancel02", "Cancel03", "Cancel04", "Main"}
-STATE_CODES = {"QUEUED": "Q", "RUNNING": "R", "CANCELLED": "X", "COMPLETED": "D"}
+STATE_CODES = {"QUEUED": "Q", "RUNNING": "R", "CANCELED": "X", "COMPLETED": "D"}
 STATES = {code: state for state, code in STATE_CODES.items()}
 
 
@@ -125,12 +126,13 @@ def _proof_status(record, negative):
 
 def _model_input(case):
     initial = case["initial_state"]
+    state = canonical_state(initial["state"]) if set(initial) == {"state"} else None
     steps = case["steps"]
-    if (set(initial) != {"state"} or initial["state"] not in STATE_CODES
+    if (state not in STATE_CODES
             or not isinstance(steps, list) or not 1 <= len(steps) <= 10
             or any(step != {"operation": "cancel", "input": {}} for step in steps)):
         raise ValueError("unsupported Dafny oracle scenario")
-    return STATE_CODES[initial["state"]] + "+" * len(steps)
+    return STATE_CODES[state] + "+" * len(steps)
 
 
 def _invoke(python, program, work, env, cases):
@@ -207,7 +209,7 @@ def prepare(source: Path, work: Path, tools: dict[str, Path]):
                 return report, None
 
         model, laws, driver = (sources[name] for name in ("Model.dfy", "Laws.dfy", "Driver.dfy"))
-        before, after = b"case Completed => Completed", b"case Completed => Cancelled"
+        before, after = b"case Completed => Completed", b"case Completed => Canceled"
         if model.count(before) != 1:
             raise ValueError("Dafny negative control no longer identifies one transition")
         variants = (("valid", model), ("negative", model.replace(before, after)),
@@ -237,9 +239,9 @@ def prepare(source: Path, work: Path, tools: dict[str, Path]):
         report["build"]["artifact_hashes"] = dict(built_hashes)
         goldens = [{"initial_state": {"state": state},
                     "steps": [{"operation": "cancel", "input": {}}] * 2}
-                   for state in ("QUEUED", "RUNNING", "CANCELLED", "COMPLETED")]
+                   for state in ("QUEUED", "RUNNING", "CANCELED", "COMPLETED")]
         observed, bridge = _invoke(python, program, work, env, goldens)
-        expected = ("CANCELLED", "CANCELLED", "CANCELLED", "COMPLETED")
+        expected = ("CANCELED", "CANCELED", "CANCELED", "COMPLETED")
         if observed != [[{"state": value}] * 2 for value in expected]:
             raise ValueError("compiled Dafny bridge disagrees with the four-state golden table")
         report["bridge_check"] = bridge

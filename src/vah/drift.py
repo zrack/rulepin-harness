@@ -11,6 +11,7 @@ from pathlib import Path
 
 WORKFLOWS = ("cancellation", "library-loan")
 _MAX_SOURCE_BYTES = 1024 * 1024
+_REPLAY_COMPATIBILITY = ("src/vah/replay_compat.py", "src/vah/data/workflow_cancel/legacy-replay.json")
 
 # These modules determine which cases, checks and proofs the shared runner accepts.
 _SHARED = {
@@ -47,6 +48,8 @@ def _sources(workflow):
     for scope, names in _SHARED.items():
         for name in names:
             yield scope, f"src/vah/{name}"
+    for path in _REPLAY_COMPATIBILITY:
+        yield "comparison", path
     if loan:
         yield "comparison", "src/vah/loan_target.py"
         yield "comparison", "src/vah/loan_contract.py"
@@ -93,7 +96,8 @@ def _baseline_sources(repo, commit, paths):
                     or int(size) > _MAX_SOURCE_BYTES):
                 raise ValueError(f"invalid approved baseline source: {path}")
             blobs[path] = (oid, size)
-    missing = set(paths) - blobs.keys()
+    # The spelling compatibility files may be absent in a pre-migration baseline.
+    missing = set(paths) - blobs.keys() - set(_REPLAY_COMPATIBILITY)
     if missing:
         raise ValueError(f"approved baseline lacks required source: {min(missing)}")
     # One Git invocation reads every approved blob, including objects packed together.
@@ -147,9 +151,9 @@ def _comparison_source(data, path, *, baseline=False):
 
 
 def _diff_text(path, before, after):
-    old = before.decode("utf-8")
+    old = "" if before is None else before.decode("utf-8")
     new = "" if after is None else after.decode("utf-8")
-    if path.endswith(".json") and after is not None:
+    if path.endswith(".json") and before is not None and after is not None:
         # Preserve byte-only edits as well, since the harness pins source bytes.
         try:
             left, right = [json.dumps(json.loads(value), indent=2, ensure_ascii=False, sort_keys=True)
@@ -158,7 +162,8 @@ def _diff_text(path, before, after):
                 old, new = left, right
         except ValueError:
             pass  # A malformed candidate is still a visible change.
-    diff = difflib.unified_diff(old.splitlines(), new.splitlines(), fromfile=f"baseline/{path}",
+    diff = difflib.unified_diff(old.splitlines(), new.splitlines(),
+                                fromfile="/dev/null" if before is None else f"baseline/{path}",
                                 tofile="/dev/null" if after is None else f"working/{path}", lineterm="")
     return "\n".join(diff) or "Source bytes differ in line endings or the final newline."
 
@@ -176,10 +181,10 @@ def compare_drift(repo: Path, baseline: str, workflows: tuple[str, ...]) -> dict
     sources = _baseline_sources(repo, commit, paths)
     changes = {}
     for path in paths:
-        old = _comparison_source(sources[path], path, baseline=True)
+        old = _comparison_source(sources.get(path), path, baseline=True)
         new = _comparison_source(_working_source(repo, path), path)
         if old != new:
-            changes[path] = {"path": path, "before": hashlib.sha256(old).hexdigest(),
+            changes[path] = {"path": path, "before": None if old is None else hashlib.sha256(old).hexdigest(),
                              "after": None if new is None else hashlib.sha256(new).hexdigest(),
                              "diff": _diff_text(path, old, new)}
     return {"format": "vah.drift/1", "baseline": commit, "workflows": list(workflows),
@@ -193,5 +198,5 @@ def format_drift(report: dict) -> str:
         lines.append("No drift in the enrolled behavioral sources.")
     for change in report["changes"]:
         lines += ["", f"{change['workflow']} / {change['scope']} / {change['path']}",
-                  f"{change['before']} -> {change['after'] or 'deleted'}", change["diff"]]
+                  f"{change['before'] or 'added'} -> {change['after'] or 'deleted'}", change["diff"]]
     return "\n".join(lines)

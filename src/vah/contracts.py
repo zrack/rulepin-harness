@@ -14,6 +14,27 @@ class ContractError(ValueError):
     """The manifest or a canonical value falls outside its contract."""
 
 
+def canonical_state(state: str) -> str:
+    return "CANCELED" if state == "CANCELLED" else state
+
+
+def canonical_observation(observation: dict) -> dict:
+    return {**observation, "state": canonical_state(observation["state"])}
+
+
+def canonical_case(case: dict) -> dict:
+    normalized = {**case, "initial_state": canonical_observation(case["initial_state"])}
+    if "expected_observations" in case:
+        normalized["expected_observations"] = [
+            canonical_observation(row) for row in case["expected_observations"]
+        ]
+    return normalized
+
+
+def bundle_digest(hashes: dict[str, str]) -> str:
+    return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode("utf-8")).hexdigest()
+
+
 def _unique_keys(pairs: list[tuple[str, Any]]) -> dict:
     result = {}
     for key, value in pairs:
@@ -86,8 +107,8 @@ def _check_goldens(contract: Contract) -> None:
         if "expected_observations" not in example or len(example["steps"]) < 2:
             raise ContractError("golden examples must declare results for repeated cancellation")
         ids.add(example["scenario_id"])
-        states.append(example["initial_state"]["state"])
-    if len(ids) != 4 or sorted(states) != ["CANCELLED", "COMPLETED", "QUEUED", "RUNNING"]:
+        states.append(canonical_state(example["initial_state"]["state"]))
+    if len(ids) != 4 or sorted(states) != ["CANCELED", "COMPLETED", "QUEUED", "RUNNING"]:
         raise ContractError("four unique golden scenarios must cover the four starting states")
 
 
@@ -131,7 +152,7 @@ def load_contract(path: str | Path | None = None) -> Contract:
     if not isinstance(parts["examples.json"], list):
         raise ContractError("golden examples must be a JSON array")
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in sources.items()}
-    digest = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode("utf-8")).hexdigest()
+    digest = bundle_digest(hashes)
     contract = Contract(
         manifest=manifest, examples=tuple(parts["examples.json"]), digest=digest, artifact_hashes=hashes,
         _scenario=Draft202012Validator(parts["scenario.schema.json"]),

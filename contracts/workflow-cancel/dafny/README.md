@@ -4,8 +4,8 @@ Dafny checks four named lemmas over a four-constructor datatype. The finite mode
 
 | Specification | Obligation |
 | --- | --- |
-| CANCEL-01 | `Cancel01` requires both queued and running jobs to become cancelled. |
-| CANCEL-02 | `Cancel02` preserves cancelled jobs. |
+| CANCEL-01 | `Cancel01` requires both queued and running jobs to become canceled. |
+| CANCEL-02 | `Cancel02` preserves canceled jobs. |
 | CANCEL-03 | `Cancel03` preserves completed jobs. |
 | CANCEL-04 | `Cancel04` proves idempotence by cases over the datatype. |
 
@@ -24,6 +24,6 @@ VAH_TEST_DAFNY_PYTHON=/path/to/python3.12 \
 python -m pytest -q tests/test_dafny_engine.py
 ```
 
-The adapter assembles the model, laws and driver in a fresh working directory. It first verifies the valid source. In the negative check it changes only the completed-state transition to return cancelled. It then restores the original bytes and checks a semantics-preserving rewrite of cancellation into a conditional. Each version must produce all five named verification groups. The negative check requires the verifier to identify the failed postcondition in `Cancel03` and accept the other groups.
+The adapter assembles the model, laws and driver in a fresh working directory. It first verifies the valid source. In the negative check it changes only the completed-state transition to return canceled. It then restores the original bytes and checks a semantics-preserving rewrite of cancellation into a conditional. Each version must produce all five named verification groups. The negative check requires the verifier to identify the failed postcondition in `Cancel03` and accept the other groups.
 
 Finally, the adapter builds the restored source with verification enabled and checks the generated executable against all four repeated-cancel scenarios. The host encodes the initial state and number of cancellation operations. The compiled Dafny program applies each transition and emits the observed states. The source profile pins the exact model, driver and obligations to exclude unreviewed axioms, suppression attributes, external declarations, and precondition changes. Updating these files requires updating the reviewed source pins.

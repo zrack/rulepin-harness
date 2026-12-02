@@ -3,16 +3,16 @@ import Base
 type State is Data:
   Queued{}
   Running{}
-  Cancelled{}
+  Canceled{}
   Completed{}
 
 def cancel(state: State) -> State:
   match state:
     case Queued{}:
-      Cancelled{}
+      Canceled{}
     case Running{}:
-      Cancelled{}
-    case Cancelled{}:
-      Cancelled{}
+      Canceled{}
+    case Canceled{}:
+      Canceled{}
     case Completed{}:
       Completed{}

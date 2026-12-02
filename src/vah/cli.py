@@ -84,6 +84,8 @@ def main() -> int:
             print(f"{args.engine} {args.variant} {args.case_id}: "
                   f"{'reproduced' if result['reproduced'] else 'did not reproduce'}")
             print(f"Observed target conformance: {result['trial']['conformance']}")
+            if result.get("migration"):
+                print("Replayed v0.1.0 evidence using the CANCELED state spelling.")
             return 0 if result["reproduced"] else 2
         from .contracts import load_contract
         from .redaction import evidence_policy
@@ -110,6 +112,8 @@ def main() -> int:
     if args.redact_field:
         print(f"Redacted summary: {path}")
         return report["exit_code"]
+    if (report["replay_of"] or {}).get("migration"):
+        print("Replayed v0.1.0 evidence using the CANCELED state spelling.")
     for case in report["cases"]:
         for row in case["observations"]:
             diff = row["diff"]

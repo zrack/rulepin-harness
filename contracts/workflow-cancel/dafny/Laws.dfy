@@ -1,9 +1,9 @@
 lemma Cancel01()
-  ensures Cancel(Queued) == Cancelled && Cancel(Running) == Cancelled
+  ensures Cancel(Queued) == Canceled && Cancel(Running) == Canceled
 {}
 
 lemma Cancel02()
-  ensures Cancel(Cancelled) == Cancelled
+  ensures Cancel(Canceled) == Canceled
 {}
 
 lemma Cancel03()
@@ -16,6 +16,6 @@ lemma Cancel04(state: JobState)
   match state
   case Queued =>
   case Running =>
-  case Cancelled =>
+  case Canceled =>
   case Completed =>
 }

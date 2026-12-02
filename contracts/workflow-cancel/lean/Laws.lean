@@ -2,10 +2,10 @@ import Model
 
 namespace Workflow
 
-theorem cancel_01 : cancel .queued = .cancelled ∧ cancel .running = .cancelled :=
+theorem cancel_01 : cancel .queued = .canceled ∧ cancel .running = .canceled :=
   ⟨rfl, rfl⟩
 
-theorem cancel_02 : cancel .cancelled = .cancelled := rfl
+theorem cancel_02 : cancel .canceled = .canceled := rfl
 
 theorem cancel_03 : cancel .completed = .completed := rfl
 

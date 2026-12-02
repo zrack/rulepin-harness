@@ -11,6 +11,8 @@ python -m pytest -q
 
 Tests that invoke the pinned formal engines require the [tool profile](docs/onboarding/ENGINE_MATRIX.md#run-the-tool-backed-regression-suite). The rest of the suite covers Python conformance, replay, redaction, failure exits and behavioral drift.
 
+Use U.S. English spelling for new code, including identifiers, comments, and user-facing strings. Preserve existing external identifiers and provide compatibility when migrating a released value.
+
 When changing a rule, update the reviewed contract and expected cases independently of the target. Include the result for a correct fixture and a deliberately broken fixture. For engine changes, run both workflow matrices and report the proof and target outcomes separately.
 
 Share synthetic fixtures and the smallest reproducible case. Follow the [security policy](SECURITY.md) for sensitive reports.

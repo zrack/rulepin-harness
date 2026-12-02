@@ -5,14 +5,15 @@ open Workflow
 private def parseState : String → Option State
   | "QUEUED" => some .queued
   | "RUNNING" => some .running
-  | "CANCELLED" => some .cancelled
+  | "CANCELED" => some .canceled
+  | "CANCELLED" => some .canceled
   | "COMPLETED" => some .completed
   | _ => none
 
 private def wireState : State → String
   | .queued => "QUEUED"
   | .running => "RUNNING"
-  | .cancelled => "CANCELLED"
+  | .canceled => "CANCELED"
   | .completed => "COMPLETED"
 
 def main : IO UInt32 := do

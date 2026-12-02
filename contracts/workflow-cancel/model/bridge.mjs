@@ -2,7 +2,7 @@ import Workflow from "./compiled-model.mjs";
 
 const constructors = new Map([
   ["QUEUED", "Queued"], ["RUNNING", "Running"],
-  ["CANCELLED", "Cancelled"], ["COMPLETED", "Completed"],
+  ["CANCELED", "Canceled"], ["COMPLETED", "Completed"],
 ]);
 const wireStates = new Map([...constructors].map(([wire, tag]) => [tag, wire]));
 
@@ -12,13 +12,15 @@ function exactObject(value, names) {
 }
 
 function observe(scenario) {
+  const wire = scenario?.initial_state?.state;
+  const start = wire === "CANCELLED" ? "CANCELED" : wire;
   if (!exactObject(scenario, ["initial_state", "steps"])
       || !exactObject(scenario.initial_state, ["state"])
-      || !constructors.has(scenario.initial_state.state)
+      || !constructors.has(start)
       || !Array.isArray(scenario.steps) || scenario.steps.length < 1 || scenario.steps.length > 10) {
     throw new Error("Expected a known starting state and 1–10 cancellation steps");
   }
-  let modelState = { $: constructors.get(scenario.initial_state.state) };
+  let modelState = { $: constructors.get(start) };
   return scenario.steps.map(step => {
     if (!exactObject(step, ["operation", "input"]) || step.operation !== "cancel"
         || !exactObject(step.input, [])) {
