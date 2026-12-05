@@ -9,7 +9,7 @@ description = "Local-first behavioral conformance testing for explicitly enrolle
 requires-python = ">=3.12"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-dependencies = ["jsonschema==4.26.0", "hypothesis==6.170.22"]
+dependencies = ["jsonschema==4.26.0", "hypothesis==6.170.27"]
 
 [project.optional-dependencies]
 test = ["pytest==9.2.0"]
