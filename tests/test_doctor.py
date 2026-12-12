@@ -29,7 +29,7 @@ def invoke(cwd, *args, command="rulepin", source=False):
 
 @pytest.fixture
 def checkout(tmp_path):
-    for name in ("src/vah", "contracts"):
+    for name in ("src/vah", "contracts", "examples"):
         shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copyfile(ROOT / "pyproject.toml", tmp_path / "pyproject.toml")
     return tmp_path
@@ -46,6 +46,7 @@ def test_alias_reports_active_version_and_workflow(command, workflow):
     assert contract.digest in result.stdout and contract.manifest["id"] in result.stdout
     assert f"RulePin Harness {release}" in result.stdout and "Loaded files:" in result.stdout
     assert "127.0.0.1" in result.stdout and "No cases or proofs ran" in result.stdout
+    assert "verify and replay --project rulepin.json" in result.stdout and "compare-refunds" in result.stdout
     assert "Preflight passed" in result.stdout and "lean: missing" in result.stdout
 
 
@@ -72,7 +73,8 @@ def test_changed_expected_answer_blocks_stale_cli_before_success(checkout):
     assert "stale installation" not in source.stderr
 
 
-@pytest.mark.parametrize("name", ["src/vah/fixture.py", "contracts/library-loan/lean/Laws.lean"])
+@pytest.mark.parametrize("name", ["src/vah/fixture.py", "contracts/library-loan/lean/Laws.lean",
+                                   "examples/refunds/rulepin.json", "contracts/refunds/lean/Laws.lean"])
 def test_changed_source_is_compared_without_executing_it(checkout, name):
     (checkout / name).write_text('raise RuntimeError("unexpected import")')
     result = invoke(checkout, "doctor")

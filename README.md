@@ -1,6 +1,8 @@
 # RulePin Harness
 
-**Check whether your app still follows its business rules.** RulePin Harness runs the same scenario through your app and an independent reference. It compares the results and saves the inputs so you can replay failures.
+**Check whether your application still follows an agreed business rule.** RulePin compares observed results with separately reviewed answers and saves the inputs for replay. Start with Python. Add a formal model when a rule needs a stronger check.
+
+**New in the [v0.2.0 release candidate](docs/RELEASE_CANDIDATE.md)** · [Connect your first app](docs/onboarding/FIRST_APP.md) · [Compare the four engines on refunds](docs/engine-comparison/REFUND_COMPARISON.md)
 
 [Why this exists](#why-this-exists) · [Why use formal engines?](#why-use-formal-engines) · [Run the demo](#run-the-local-demo) · [Choose a use case](#choose-a-use-case) · [Test your own application](#test-a-rule-in-your-own-application) · [Architecture](ARCHITECTURE.md)
 
@@ -12,7 +14,7 @@ RulePin Harness gives teams a way to review the rule separately from the impleme
 
 In the bundled library example, a copy must be reserved before checkout. The harness checks the state after every operation and saves a replayable case when the deliberately broken fixture lets checkout skip the reservation. [Library circulation contract](contracts/library-loan/README.md)
 
-![The harness sends the same case to an independent reference and a resettable application. It compares both results and saves the mismatch and inputs for replay.](docs/design/infographics/how-the-harness-works.png)
+![A $10 payment has $3 left after a $7 refund. A second request for $4 must be declined. The broken app leaves a negative $1 balance. Replay before repairing.](docs/design/infographics/external-workflow.svg)
 
 ### Why use formal engines?
 
@@ -24,7 +26,7 @@ In the bundled library example, a copy must be reserved before checkout. The har
 
 Bend 2 and Lean 4 represent a rule as a proposition and a proof as a term of the corresponding type. Bend 2 started the experiment with proofs checked by BendTT. Lean 4 gives us an independently written theorem and a proof checked by Lean's kernel. Dafny expresses the rule as a contract, such as an `ensures` clause that states what must be true after the function returns. Dafny uses a solver to verify that contract and can compile the reference model to Python. Each approach gives us a checked model and an executable reference for the same cases. [Bend guide](https://github.com/bendlang/bend/blob/main/guide/GUIDE.md) · [Lean proofs](https://lean-lang.org/doc/reference/latest/Tactic-Proofs/) · [Dafny verification](https://dafny.org/dafny/VerificationOptimization/VerificationOptimization)
 
-Rust and C# can be the application under test. With a suitable adapter, either can supply an executable reference. A verifier such as Verus can add proof obligations to Rust code. The harness keeps engine selection separate from the application's language so we can run the same cases and compare proof results, tooling, and execution time. [Verus verification model](https://github.com/verus-lang/verus/blob/main/source/CODE.md)
+A Rust or C# target would require a separate integration. The external runner currently accepts a self-contained Python file. A verifier such as Verus can add proof obligations to Rust code. The harness keeps engine selection separate from the application's language so we can run the same cases and compare proof results, tooling, and execution time. [Verus verification model](https://github.com/verus-lang/verus/blob/main/source/CODE.md)
 
 | Engine | Why we use it |
 | --- | --- |
@@ -33,6 +35,30 @@ Rust and C# can be the application under test. With a suitable adapter, either c
 | **Bend 2** | An alternative way to express and verify workflow rules. Bend 2 was our first proof-capable reference for job cancellation. Its BendTT checker rejected the model that let a completed job become canceled. We keep Bend 2 in the shared matrix to see how another proof and execution path handles the same workflows. |
 
 The proof result covers the stated rule in the model. The application result covers the cases we actually ran. Keep Python in the regular test suite, add a formal engine when the rule changes, and use the full matrix when changing the harness, its adapters, or their toolchains. [Run the engine comparison](#run-a-formal-check)
+
+## Try an external app
+
+From the root of a trusted checkout on macOS or Linux, run the following. No loopback service or formal tools are required.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+work=$(mktemp -d)
+rulepin init "$work/refunds"
+cd "$work/refunds"
+cat app.py rulepin.json
+```
+
+After reviewing both files, keep a separate record of the approved script and expected results.
+
+```sh
+rulepin register app.py --registry "$work/operator.json"
+rulepin verify --registry "$work/operator.json"
+rulepin compare-refunds --registry "$work/operator.json"
+```
+
+Expect **11/11 cases completed · 0 mismatched**. The last command adds a Python reference and writes a scorecard. [Break the second refund, replay it and fix the app](docs/onboarding/FIRST_APP.md). For an ownership rule, try [seat reservations](examples/reservations/README.md). The examples run independently of the harness and use synthetic data.
 
 ## The best first case
 
@@ -81,13 +107,13 @@ An experiment can finish every case and still fail. Matrix exit `2` means a fail
 
 ## Choose a use case
 
-![Engine guide. Python compares expected and observed app results for routine tests and replay. Dafny checks modeled rules and is the first formal check for an important rule change. Lean 4 checks an independent proof for a high-impact rule. Bend 2 checks workflow rules with BendTT to compare proof paths. Run all four for harness, adapter, or toolchain changes.](docs/design/infographics/when-to-use-the-harness.png)
+![Python checks concrete cases, Dafny verifies the balance contract, Lean 4 proves branch results, and Bend 2 checks decision order given the flags. All found the same four broken refund cases.](docs/design/infographics/refund-engines.svg)
 
 | Use case | Start here |
 | --- | --- |
 | **One workflow rule.** Canceling a completed job preserves its state. | Run the [local demo](#run-the-local-demo), then [replay the failure](#replay-a-saved-failure). |
 | **Several operations.** A library copy requires a reservation before checkout. | Run `vah matrix --workflow library-loan --engine python`. The cases check the state after each operation. |
-| **A rule that applies across many inputs.** A rejected refund preserves the account balance for every valid amount. | Define expected results for representative amounts and boundaries. Add a formal check when changing the rule. Start with the [enrollment guide](ARCHITECTURE.md#enroll-a-rule-in-your-own-application). |
+| **A rule that applies across many inputs.** A rejected refund preserves the account balance for every valid amount. | Try the [refund example](docs/onboarding/FIRST_APP.md) and read the [comparison](docs/engine-comparison/REFUND_COMPARISON.md). |
 | **An implementation repair.** Confirm the approved rule and cases are unchanged. | Run `vah drift --baseline REVIEWED_COMMIT` in a Git checkout, substituting the approved commit SHA. [Drift guide](docs/onboarding/ENGINE_MATRIX.md#review-behavioral-drift) |
 
 ### Run a formal check
@@ -103,15 +129,16 @@ Use `--workflow cancellation` for the job workflow. Select `--engine bend` for B
 
 ## Test a rule in your own application
 
-1. **Write one rule.** Name the operation or calculation, the inputs in scope and exactly what should happen.
-2. **Write the expected cases independently.** Include a normal case, a boundary and a failure you want to catch. For steps with state, record the expected result after every step.
-3. **Connect a local test target.** Use disposable fixtures and a small adapter or pilot runner that calls the real application path and collects the relevant outputs.
-4. **Compare, save and replay.** Start in Python. Add a formal model if you want to check the rule across all inputs described by that model.
+1. Pick a small calculation or sequence. Record a normal case, a boundary and a failure in [rulepin.json](examples/refunds/rulepin.json). Choose your own rule and adapter IDs.
+2. Supply a trusted, standalone Python file that reads one JSON object and prints one JSON object. The [first app guide](docs/onboarding/FIRST_APP.md) includes a complete example you can adapt.
+3. Review both files, register them in a trusted location outside the checkout and run `rulepin verify`. On a mismatch, use the printed replay command **before** changing the app.
+4. Keep the expected results fixed while repairing the implementation. Review the new script and use `register app.py --replace`. A policy change requires a separate review and `--approve-rule` with the script unchanged. Keep the same registry for each operation.
 
-The current CLI ships two registered workflows, `cancellation` and `library-loan`. A new application requires a small integration in code. The architecture guide explains the integration paths, and the library workflow shows how to specify a multi-step contract. [Enroll a rule](ARCHITECTURE.md#enroll-a-rule-in-your-own-application) · [Worked library example](contracts/library-loan/README.md)
+Anyone who controls the local registry can change its approvals. Keep that file outside the author's control when independent review matters. Only run trusted code. See the [execution limits](ARCHITECTURE.md#enroll-a-rule-in-your-own-application) and [security guidance](SECURITY.md).
 
 ## Read the result before sharing it
 
+- For external apps, `verify` returns 0 on agreement, 1 on mismatch and 2 for an inconclusive check. An exact replay of a mismatch returns 1. Use `verify --redact` for a summary without case values or replay. The refund comparison requires full evidence.
 - A **target pass** covers the application cases that ran. A **verified model** covers its named laws and assumptions. The **execution status** tells you whether the required checks finished.
 - For `vah run` and `vah replay`, exit `0` means the checks passed, `1` means a mismatch was observed, `2` means the result is inconclusive, and `3` means a required proof verdict is missing. A successful `vah matrix` includes the expected detection of broken fixtures and returns `0`. [Exit and replay details](docs/onboarding/ENGINE_MATRIX.md#cli-exits-and-evidence-redaction)
 - Use synthetic inputs for shareable examples. Standard evidence can contain exact states and responses. For the built-in `state` field, `--redact-field state` on `run`, `replay` or `matrix` saves summary evidence without replay inputs. [Evidence and redaction](docs/onboarding/ENGINE_MATRIX.md#cli-exits-and-evidence-redaction)

@@ -1,8 +1,10 @@
-# Verified Application Harness architecture
+# RulePin Harness architecture
 
-VAH checks one defined workflow at a time. A reviewed contract sets the behavior. An independent model predicts what the application should do. A resettable target runs the same inputs so the harness can compare each observed result with the expected result. The harness saves the comparison and the inputs needed to reproduce a failure.
+RulePin checks one defined workflow at a time. A reviewed contract sets the behavior. An independent model predicts what the application should do. A resettable target runs the same inputs so the harness can compare each observed result with the expected result. The harness saves the comparison and the inputs needed to reproduce a failure.
 
 This file describes the current implementation and how to adapt the design to your own application. Use the [README](README.md#run-the-local-demo) to run the built-in examples.
+
+The [external application path](#enroll-a-rule-in-your-own-application) can use reviewed answers directly. Refunds optionally add four executable references. The built-in cancellation and library workflows retain their [local fixture design](docs/design/infographics/how-the-harness-works.png) and [engine guide](docs/design/infographics/when-to-use-the-harness.png).
 
 ## Design at a glance
 
@@ -53,24 +55,22 @@ The matrix treats an expected defect that it detects and replays as a successful
 
 ## Enroll a rule in your own application
 
-Start with one high-value behavior that has clear inputs and an observable output. Good candidates include a state transition, an eligibility decision, or a calculation shared by several reports. For the first version, use a local fixture and a few cases whose expected results you can check by hand.
+[Follow the first app walkthrough](docs/onboarding/FIRST_APP.md). The initial integration supports one trusted local Python script per adapter on a POSIX host. It needs no harness fork. Use the existing [library workflow](contracts/library-loan/README.md) as a design example if the behavior requires HTTP, fixture resets, generated traces or a new formal model.
 
-In the bundled library workflow, start with an available copy. Reserve, checkout and return should produce `HELD`, `CHECKED_OUT` and `AVAILABLE` in that order. A second case starts with an available copy and attempts checkout first. That operation should leave the copy `AVAILABLE`. Record the expected state after each operation so a failure identifies the first wrong transition. [Library circulation contract](contracts/library-loan/README.md)
+![A reviewed balance and an observed balance diverge on the second refund](docs/design/infographics/external-workflow.svg)
 
-| Step | What to implement |
+| Stage | Authority and behavior |
 | --- | --- |
-| **1. Freeze the rule.** | Give the rule and cases stable IDs. Document the preconditions, accepted inputs, expected observations and any limits. For an ordered workflow, record the observation after each step. |
-| **2. Write an independent reference.** | Return expected values from the case inputs. Keep the reference independent of the application's implementation. For a money calculation, integer cents or exact rational arithmetic can make the expected value easy to review. |
-| **3. Run the real application path.** | Use a fixture database, disposable files or a scoped local service. Reset between cases, call the actual handler or CLI and retain the outputs needed to evaluate the rule. Normalize wire values into the same shape as the reference. |
-| **4. Prove the check can detect the defect.** | Run the reviewed behavior and a controlled bad change on isolated inputs. Save the case ID, inputs, expected and actual output, app revision and test identity. Turn a confirmed failure into a routine regression case. |
-| **5. Add a formal engine when the rule warrants it.** | Model the smallest relevant domain. Express the law separately and require a deliberately broken model to fail it. Compare the verified model's executable predictions with the same cases. |
+| Define | A data-only `rulepin.external/1` manifest specifies a rule ID, adapter ID and cases. Each case has its own ID, input object and expected object. It cannot select a command, path or environment. |
+| Register | [Enrollment](src/vah/enroll.py) binds the adapter to the operator-selected absolute script path and SHA-256 fingerprints of both files. Registration runs no application code. Updates require a script-only or policy-only review. |
+| Execute | The [runner](src/vah/external.py) checks both pins, snapshots the approved bytes and starts a fresh Python process in a temporary directory per case. It uses isolated mode, the standard library, empty caller environment and one JSON object in each direction. An audit hook discourages network and child-process calls. The operator must trust the code. |
+| Compare | Object key order is immaterial. Array order and value types matter. The first differing JSON Pointer, expected and observed objects, run ID and identities are retained. A manifest records the digest of the receipt. |
+| Replay | The saved digest, case, expected answer, script, runner and Python identities must still match. Replay uses a new process and records whether the full observation recurred. Keep the matching source and runtime separately. A digest detects changes relative to a trusted manifest. It cannot authenticate a rewritten bundle. |
+| Compare refund models | [Refund comparison](src/vah/refunds.py) runs the external target once per case. Each engine advances its own sequence against the fixed examples. Only a reference that matches every reviewed answer can judge the target. The [models](contracts/refunds/README.md) cover individual decisions. |
 
-Choose one integration path:
+The runner accepts 1–100 cases, up to 1 MiB per script, project or registry, 64 KiB per compact JSON object and 32 nesting levels. Each case has a five-second execution budget within a 60-second batch. Saved external evidence is limited to 4 MiB. The refund comparison accepts up to 1,000 ordered requests across the cases. Use synthetic data. Financial examples use integer cents.
 
-- **Start with a pilot runner.** Write a small script that resets a fixture, calls the application's CLI or local API, and compares the result with independently reviewed expectations. Save the case inputs, observed outputs and application revision so another person can reproduce a mismatch.
-- **Add a registered workflow for a shared CLI entry point.** Follow the [library circulation contract](contracts/library-loan/README.md). Add the contract resources, a resettable target, a Python reference, a case generator, a comparator and the workflow registration in [workflow profiles](src/vah/workflow_profiles.py). For an additional formal profile, supply its model, laws, tool identity checks and executable bridge. Include correct-target, seeded-failure and replay evidence in the review.
-
-The current `--contract` option selects a manifest within the registered cancellation profile. Its schemas, examples, engine policy and destination are constrained by that profile. New applications enter through a pilot runner or an explicit workflow registration.
+The operator should control the registry outside both input repositories. Local file access controls who can change it. Independent approval needs separate ownership and a trusted execution environment. A pull request's files alone cannot establish that authority. The built-in `--contract` option remains specific to cancellation.
 
 ## Assurance and operating boundaries
 

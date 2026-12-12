@@ -1,0 +1,74 @@
+{
+  "format": "rulepin.external/1",
+  "rule": "reservations",
+  "adapter": "reservations",
+  "cases": [
+    {
+      "id": "wrong-owner",
+      "input": {"actions": [
+        {"op": "reserve", "seat": "A", "user": "Ana"},
+        {"op": "release", "seat": "A", "user": "Ben"}
+      ]},
+      "expected": {"steps": [
+        {"status": "RESERVED", "seats": {"A": "Ana", "B": null}},
+        {"status": "NOT_OWNER", "seats": {"A": "Ana", "B": null}}
+      ]}
+    },
+    {
+      "id": "independent-seats",
+      "input": {"actions": [
+        {"op": "reserve", "seat": "A", "user": "Ana"},
+        {"op": "reserve", "seat": "B", "user": "Ben"},
+        {"op": "release", "seat": "A", "user": "Ana"},
+        {"op": "reserve", "seat": "A", "user": "Ben"}
+      ]},
+      "expected": {"steps": [
+        {"status": "RESERVED", "seats": {"A": "Ana", "B": null}},
+        {"status": "RESERVED", "seats": {"A": "Ana", "B": "Ben"}},
+        {"status": "RELEASED", "seats": {"A": null, "B": "Ben"}},
+        {"status": "RESERVED", "seats": {"A": "Ben", "B": "Ben"}}
+      ]}
+    },
+    {
+      "id": "reserve-retry",
+      "input": {"actions": [
+        {"op": "reserve", "seat": "B", "user": "Ben"},
+        {"op": "reserve", "seat": "B", "user": "Ben"},
+        {"op": "reserve", "seat": "B", "user": "Ana"}
+      ]},
+      "expected": {"steps": [
+        {"status": "RESERVED", "seats": {"A": null, "B": "Ben"}},
+        {"status": "ALREADY_HELD", "seats": {"A": null, "B": "Ben"}},
+        {"status": "TAKEN", "seats": {"A": null, "B": "Ben"}}
+      ]}
+    },
+    {
+      "id": "release-retry",
+      "input": {"actions": [
+        {"op": "reserve", "seat": "A", "user": "Ana"},
+        {"op": "release", "seat": "A", "user": "Ana"},
+        {"op": "release", "seat": "A", "user": "Ana"}
+      ]},
+      "expected": {"steps": [
+        {"status": "RESERVED", "seats": {"A": "Ana", "B": null}},
+        {"status": "RELEASED", "seats": {"A": null, "B": null}},
+        {"status": "ALREADY_FREE", "seats": {"A": null, "B": null}}
+      ]}
+    },
+    {
+      "id": "late-release",
+      "input": {"actions": [
+        {"op": "reserve", "seat": "B", "user": "Ben"},
+        {"op": "release", "seat": "B", "user": "Ben"},
+        {"op": "reserve", "seat": "B", "user": "Ana"},
+        {"op": "release", "seat": "B", "user": "Ben"}
+      ]},
+      "expected": {"steps": [
+        {"status": "RESERVED", "seats": {"A": null, "B": "Ben"}},
+        {"status": "RELEASED", "seats": {"A": null, "B": null}},
+        {"status": "RESERVED", "seats": {"A": null, "B": "Ana"}},
+        {"status": "NOT_OWNER", "seats": {"A": null, "B": "Ana"}}
+      ]}
+    }
+  ]
+}

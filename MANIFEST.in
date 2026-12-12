@@ -1,0 +1,7 @@
+include README.md ARCHITECTURE.md CONTRIBUTING.md SECURITY.md RIGHTS.md
+include scripts/check_candidate.py scripts/update_workflow_scorecard.py
+recursive-include docs *.md *.svg *.png
+recursive-include examples *.md *.py *.json
+recursive-include contracts *.md *.json *.dfy *.lean *.bend *.mjs
+recursive-include tests *.py *.json
+global-exclude *.py[cod] .DS_Store

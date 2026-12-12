@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="484" viewBox="0 0 1040 484" role="img" aria-labelledby="title desc">
+<title id="title">Catch a second refund that exceeds the balance</title>
+<desc id="desc">A $10 payment has $3 left after a $7 refund. A second request for $4 must be rejected. The broken app pays it, leaving a negative $1 balance. Replay the failure before repairing the app.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect width="1040" height="484" rx="21" fill="#112c43"/>
+<text x="34" y="39" text-anchor="start" fill="#63e6be" font-size="16" font-weight="700">RULEPIN    /    APPLICATION CHECK</text>
+<text x="34" y="85" text-anchor="start" fill="#ffffff" font-size="38" font-weight="700">Would you refund $4 with only $3 left?</text>
+<rect x="32" y="115" width="305" height="127" fill="#ffffff" rx="13"/>
+<text x="50" y="145" text-anchor="start" fill="#006659" font-size="16" font-weight="700">01    PAYMENT</text>
+<text x="50" y="185" text-anchor="start" fill="#143249" font-size="27" font-weight="700">$10.00</text>
+<text x="50" y="219" text-anchor="start" fill="#38566b" font-size="19" font-weight="400">Start a fresh case</text>
+<path d="M342 179h17m-7 -7l7 7 -7 7" stroke="#63e6be" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="366" y="115" width="305" height="127" fill="#ffffff" rx="13"/>
+<text x="384" y="145" text-anchor="start" fill="#006659" font-size="16" font-weight="700">02    REFUND $7</text>
+<text x="384" y="185" text-anchor="start" fill="#143249" font-size="27" font-weight="700">$3.00 left</text>
+<text x="384" y="219" text-anchor="start" fill="#38566b" font-size="19" font-weight="400">Save the first decision</text>
+<path d="M676 179h17m-7 -7l7 7 -7 7" stroke="#63e6be" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="700" y="115" width="305" height="127" fill="#ffffff" rx="13"/>
+<text x="718" y="145" text-anchor="start" fill="#006659" font-size="16" font-weight="700">03    REQUEST $4</text>
+<text x="718" y="185" text-anchor="start" fill="#143249" font-size="27" font-weight="700">Check the balance</text>
+<text x="718" y="219" text-anchor="start" fill="#38566b" font-size="19" font-weight="400">Use the reviewed rule</text>
+<rect x="32" y="260" width="476" height="112" fill="#daf8eb" rx="13"/>
+<text x="50" y="293" text-anchor="start" fill="#006659" font-size="16" font-weight="700">EXPECTED</text>
+<text x="50" y="343" text-anchor="start" fill="#006659" font-size="35" font-weight="700">$3.00</text>
+<text x="204" y="338" text-anchor="start" fill="#143249" font-size="20" font-weight="400">Decline the second refund</text>
+<rect x="532" y="260" width="476" height="112" fill="#ffeadc" rx="13"/>
+<text x="550" y="293" text-anchor="start" fill="#a43622" font-size="16" font-weight="700">BROKEN APP</text>
+<text x="550" y="343" text-anchor="start" fill="#a43622" font-size="35" font-weight="700">−$1.00</text>
+<text x="704" y="338" text-anchor="start" fill="#143249" font-size="20" font-weight="400">Accept the second refund</text>
+<text x="34" y="415" text-anchor="start" fill="#ffffff" font-size="25" font-weight="700">Replay the saved failure before changing the app.</text>
+<text x="34" y="453" text-anchor="start" fill="#63e6be" font-size="21" font-weight="400">Keep the answers fixed. Repair the comparison, review the new code and verify again.</text>
+</g>
+</svg>

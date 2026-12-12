@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="484" viewBox="0 0 1040 484" role="img" aria-labelledby="title desc">
+<title id="title">Four ways to check the same refund</title>
+<desc id="desc">All four references matched 25 reviewed decisions and flagged the same four failing cases. Python compares examples, Dafny checks integer postconditions, Lean proves branch results, and Bend checks dispatch given guard flags plus concrete witnesses.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect width="1040" height="484" rx="21" fill="#112c43"/>
+<text x="34" y="39" text-anchor="start" fill="#63e6be" font-size="16" font-weight="700">RULEPIN    /    ENGINE GUIDE</text>
+<text x="34" y="85" text-anchor="start" fill="#ffffff" font-size="37" font-weight="700">One refund rule, four independent references</text>
+<rect x="32" y="112" width="476" height="123" fill="#ffffff" rx="13"/>
+<rect x="50" y="129" width="7" height="27" fill="#286099" rx="2"/>
+<text x="68" y="152" text-anchor="start" fill="#143249" font-size="27" font-weight="700">Python</text>
+<text x="50" y="186" text-anchor="start" fill="#006659" font-size="21" font-weight="700">Run on each change</text>
+<text x="50" y="216" text-anchor="start" fill="#38566b" font-size="20" font-weight="400">Compare the app with calculated results.</text>
+<rect x="532" y="112" width="476" height="123" fill="#ffffff" rx="13"/>
+<rect x="550" y="129" width="7" height="27" fill="#006659" rx="2"/>
+<text x="568" y="152" text-anchor="start" fill="#143249" font-size="27" font-weight="700">Dafny</text>
+<text x="550" y="186" text-anchor="start" fill="#006659" font-size="21" font-weight="700">Check the balance rule</text>
+<text x="550" y="216" text-anchor="start" fill="#38566b" font-size="20" font-weight="400">Verify integer bounds after each decision.</text>
+<rect x="32" y="250" width="476" height="123" fill="#ffffff" rx="13"/>
+<rect x="50" y="267" width="7" height="27" fill="#006659" rx="2"/>
+<text x="68" y="290" text-anchor="start" fill="#143249" font-size="27" font-weight="700">Lean 4</text>
+<text x="50" y="324" text-anchor="start" fill="#006659" font-size="21" font-weight="700">Review the proof independently</text>
+<text x="50" y="354" text-anchor="start" fill="#38566b" font-size="20" font-weight="400">Prove branch results and audit assumptions.</text>
+<rect x="532" y="250" width="476" height="123" fill="#ffffff" rx="13"/>
+<rect x="550" y="267" width="7" height="27" fill="#006659" rx="2"/>
+<text x="568" y="290" text-anchor="start" fill="#143249" font-size="27" font-weight="700">Bend 2</text>
+<text x="550" y="324" text-anchor="start" fill="#006659" font-size="21" font-weight="700">Check the decision order</text>
+<text x="550" y="354" text-anchor="start" fill="#38566b" font-size="20" font-weight="400">Prove which branch wins for supplied flags.</text>
+<text x="34" y="419" text-anchor="start" fill="#63e6be" font-size="24" font-weight="700">11 cases    /    25 decisions    /    Same 4 failures in the broken app</text>
+<text x="34" y="454" text-anchor="start" fill="#ffffff" font-size="21" font-weight="400">The proofs cover one modeled decision. Application behavior is measured case by case.</text>
+</g>
+</svg>

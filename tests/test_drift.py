@@ -25,12 +25,12 @@ def git(repo, *args):
 
 @pytest.fixture
 def repo(tmp_path):
-    for folder in ("src/vah", "contracts"):
+    for folder in ("src/vah", "contracts", "examples"):
         shutil.copytree(PROJECT / folder, tmp_path / folder, ignore=shutil.ignore_patterns("__pycache__"))
     git(tmp_path, "init", "--quiet")
     git(tmp_path, "config", "user.name", "VAH test")
     git(tmp_path, "config", "user.email", "test@example.invalid")
-    git(tmp_path, "add", "src", "contracts")
+    git(tmp_path, "add", "src", "contracts", "examples")
     git(tmp_path, "commit", "-qm", "Accepted workflow behavior")
     return tmp_path
 
@@ -69,7 +69,7 @@ def repair_targets(repo):
 def test_target_only_repairs_remain_clean_for_both_workflows(repo):
     repair_targets(repo)
     packet = report(repo, 0)
-    assert set(packet["workflows"]) == {"cancellation", "library-loan"}
+    assert set(packet["workflows"]) == {"cancellation", "library-loan", "external"}
     assert packet["changes"] == []
 
 
@@ -215,3 +215,16 @@ def test_invalid_baseline_and_nonrepository_are_inconclusive(repo, tmp_path_fact
         failed = drift(directory, baseline=revision)
         assert failed.returncode == 2
         assert "INCONCLUSIVE" in failed.stderr
+
+
+def test_external_drift_separates_app_repairs_from_changed_answers(repo):
+    edit(repo, "examples/refunds/app.py", "cents > remaining", "cents > paid")
+    assert not report(repo, 0, "--workflow", "external")["changes"]
+    edit(repo, "examples/refunds/rulepin.json", '"id": "over-refund"', '"id": "changed-witness"')
+    path = "contracts/refunds/lean/Laws.lean"
+    (repo / path).unlink()
+    paths = {row["path"] for row in report(repo, 1, "--workflow", "external")["changes"]}
+    assert paths == {"examples/refunds/rulepin.json", path}
+    git(repo, "add", "-u")
+    git(repo, "commit", "-qm", "Incomplete refund model")
+    assert drift(repo, "--workflow", "external").returncode == 2

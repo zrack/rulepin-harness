@@ -10,7 +10,7 @@ from uuid import uuid4
 from .contracts import ContractError, bundle_digest, canonical_case, canonical_observation, canonical_state
 from .evidence import EvidenceError, load_run, save_run
 from .oracle import PythonOracle
-from .replay_compat import legacy_run_identity
+from .replay_compat import legacy_run_identity, prior_identity
 from .target import VARIANTS, TargetError, local_target
 
 
@@ -142,12 +142,14 @@ def execute(contract, variant: str, root: Path, *, saved_case=None, parent=None)
 
 def replay(contract, root: Path, run_id: str, case_id: str):
     record = load_run(root, run_id)
+    if record.get("kind") == "rulepin.external-run/1":
+        raise EvidenceError("use replay --project rulepin.json with the original trusted --registry")
     try:
         variant = record["identity"]["variant"]
         current = identities(contract, variant)
         legacy = (record["identity"] != current and contract.digest == bundle_digest(contract.artifact_hashes)
                   and record["identity"] == legacy_run_identity(current, contract))
-        if variant not in VARIANTS or (record["identity"] != current and not legacy):
+        if variant not in VARIANTS or (record["identity"] not in (current, prior_identity(current)) and not legacy):
             raise EvidenceError("contract or implementation identity differs from the retained run")
         matches = [entry["scenario"] for entry in record["cases"]
                    if entry["scenario"]["scenario_id"] == case_id]

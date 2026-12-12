@@ -1,6 +1,6 @@
 # Run the verification engine comparison
 
-The tested profile uses macOS on Apple Silicon, Python 3.12.16 and Node 26.12.1. The Python package includes model sources for both workflows. Choose `--workflow cancellation` (the default) or `--workflow library-loan`. Each formal adapter expects the pinned external verifier on disk. Its preparation step verifies tool identity, checks the original model, rejects the workflow’s fixed-law mutation with the laws unchanged, checks the restored model and a semantics-preserving refactor, then prepares the executable bridge.
+The tested profile uses macOS on Apple Silicon, Python 3.12.16 and Node 26.12.1. The package contains the two built-in workflow models and the external refund models. Choose `--workflow cancellation` (the default) or `--workflow library-loan`. Each formal adapter expects the pinned external verifier on disk. Its preparation step verifies tool identity, checks the original model, rejects the workflow’s fixed-law mutation with the laws unchanged, checks the restored model and a semantics-preserving refactor, then prepares the executable bridge.
 
 | Engine | Tested configuration | Setup |
 | --- | --- | --- |
@@ -35,6 +35,12 @@ vah matrix --engine python
 ```
 
 Each invocation creates a fresh directory under `runs/`. Read `scorecard.md` for the results and `scorecard.json` for the metrics. Each engine directory contains its own proof transcript, oracle observations, correct/defective target records and counterexample replays. A matrix exit of 0 means the selected experiment reproduced the expected behavior, including intentional failures. `expanded_acceptance` requires all four engines and at least 100 generated cases for current matrix runs. Ordinary `vah run` returns 1 for a behavioral mismatch.
+
+## Compare an external refund app
+
+Complete the [first app guide](FIRST_APP.md) through registration. From the refunds folder, run `rulepin compare-refunds --registry "$owner"` for Python. Append `--engine python --engine dafny --tools /absolute/path/to/tools.json` for two references or `--all --tools /absolute/path/to/tools.json` for all four. The tool profile has the same format as above.
+
+The [comparison](../engine-comparison/REFUND_COMPARISON.md) uses one recorded application run for all references. The command returns 0 for agreement, 1 for a target mismatch and 2 for an incomplete check or a disagreement with reviewed answers. Replay with `rulepin replay --project rulepin.json --registry "$owner" --run APPLICATION_RUN_ID --case over-refund`. Use the external application ID printed by the CLI. An exact replay of a failing target exits 1. This differs from the built-in matrix experiment below.
 
 ## Install the pinned tools
 
@@ -132,6 +138,8 @@ python scripts/update_workflow_scorecard.py \
 
 ## Review behavioral drift
 
+Use `rulepin drift --workflow external --baseline REVIEWED_COMMIT` for the bundled case packs, enrollment, comparison code and refund models. Application scripts are reviewed separately. The drift check examines the harness checkout. For an enrolled app outside it, `doctor --project rulepin.json` checks both registered pins, including script identity. Supply the same `--registry` used at enrollment.
+
 Use an installed VAH command and a local Git checkout containing the approved revision. Supply the reviewed commit SHA for a repeatable baseline. A local ref such as `origin/main` resolves to its current commit in that checkout. Run the check before staging or committing a repair.
 
 ```sh
@@ -139,7 +147,7 @@ vah drift --baseline REVIEWED_COMMIT
 vah drift --repo . --baseline REVIEWED_COMMIT --workflow library-loan --json
 ```
 
-VAH compares the files on disk with the selected commit, including working edits. The default covers both workflows. The report names each affected workflow, the source's role and path, before/after SHA-256 values, and a unified diff. A deleted source has a null after-hash in JSON. For the library module containing both target and comparator, the comparison uses the parsed checker code and its top-level bindings. Editing the fixture alone leaves that comparison unchanged. Shared checker or adapter changes can appear under both workflows.
+VAH compares the files on disk with the selected commit, including working edits. The default covers both built-in workflows and external behavioral sources. The report names each affected workflow, the source's role and path, before/after SHA-256 values, and a unified diff. A deleted source has a null after-hash in JSON. For the library module containing both target and comparator, the comparison uses the parsed checker code and its top-level bindings. Editing the fixture alone leaves that comparison unchanged. Shared checker or adapter changes can appear under both workflows.
 
 | Exit | Meaning |
 | ---: | --- |

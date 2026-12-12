@@ -1,0 +1,98 @@
+{
+  "format": "rulepin.external/1",
+  "rule": "refunds",
+  "adapter": "refunds",
+  "cases": [
+    {
+      "id": "partial",
+      "input": {"paid": 1000, "requests": [{"id": 1, "cents": 250}]},
+      "expected": {"steps": [
+        {"status": "REFUNDED", "remaining": 750}
+      ]}
+    },
+    {
+      "id": "over-refund",
+      "input": {"paid": 1000, "requests": [{"id": 1, "cents": 700}, {"id": 2, "cents": 400}]},
+      "expected": {"steps": [
+        {"status": "REFUNDED", "remaining": 300},
+        {"status": "EXCEEDS", "remaining": 300}
+      ]}
+    },
+    {
+      "id": "duplicate",
+      "input": {"paid": 1000, "requests": [{"id": 1, "cents": 250}, {"id": 2, "cents": 100}, {"id": 1, "cents": 600}]},
+      "expected": {"steps": [
+        {"status": "REFUNDED", "remaining": 750},
+        {"status": "REFUNDED", "remaining": 650},
+        {"status": "DUPLICATE", "remaining": 650}
+      ]}
+    },
+    {
+      "id": "duplicate-invalid",
+      "input": {"paid": 10, "requests": [{"id": 2, "cents": 10}, {"id": 2, "cents": 0}, {"id": 2, "cents": 1}]},
+      "expected": {"steps": [
+        {"status": "REFUNDED", "remaining": 0},
+        {"status": "DUPLICATE", "remaining": 0},
+        {"status": "DUPLICATE", "remaining": 0}
+      ]}
+    },
+    {
+      "id": "rejected-retry",
+      "input": {"paid": 200, "requests": [{"id": 1, "cents": 201}, {"id": 1, "cents": 200}]},
+      "expected": {"steps": [
+        {"status": "EXCEEDS", "remaining": 200},
+        {"status": "REFUNDED", "remaining": 0}
+      ]}
+    },
+    {
+      "id": "invalid-retry",
+      "input": {"paid": 50, "requests": [{"id": 1, "cents": -1}, {"id": 1, "cents": 0}, {"id": 1, "cents": 1}]},
+      "expected": {"steps": [
+        {"status": "INVALID", "remaining": 50},
+        {"status": "INVALID", "remaining": 50},
+        {"status": "REFUNDED", "remaining": 49}
+      ]}
+    },
+    {
+      "id": "empty-balance",
+      "input": {"paid": 0, "requests": [{"id": 1, "cents": 0}, {"id": 2, "cents": 1}]},
+      "expected": {"steps": [
+        {"status": "INVALID", "remaining": 0},
+        {"status": "EXCEEDS", "remaining": 0}
+      ]}
+    },
+    {
+      "id": "last-cent",
+      "input": {"paid": 1000, "requests": [{"id": 1, "cents": 999}, {"id": 2, "cents": 1}, {"id": 3, "cents": 1}]},
+      "expected": {"steps": [
+        {"status": "REFUNDED", "remaining": 1},
+        {"status": "REFUNDED", "remaining": 0},
+        {"status": "EXCEEDS", "remaining": 0}
+      ]}
+    },
+    {
+      "id": "exact-cents",
+      "input": {"paid": 30, "requests": [{"id": 1, "cents": 10}, {"id": 2, "cents": 20}]},
+      "expected": {"steps": [
+        {"status": "REFUNDED", "remaining": 20},
+        {"status": "REFUNDED", "remaining": 0}
+      ]}
+    },
+    {
+      "id": "competing-first",
+      "input": {"paid": 100, "requests": [{"id": 1, "cents": 60}, {"id": 2, "cents": 70}]},
+      "expected": {"steps": [
+        {"status": "REFUNDED", "remaining": 40},
+        {"status": "EXCEEDS", "remaining": 40}
+      ]}
+    },
+    {
+      "id": "competing-second",
+      "input": {"paid": 100, "requests": [{"id": 2, "cents": 70}, {"id": 1, "cents": 60}]},
+      "expected": {"steps": [
+        {"status": "REFUNDED", "remaining": 30},
+        {"status": "EXCEEDS", "remaining": 30}
+      ]}
+    }
+  ]
+}
