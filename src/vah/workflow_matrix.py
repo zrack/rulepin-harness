@@ -12,8 +12,8 @@ from .engine_registry import ENGINES
 from .matrix import predictions
 from .matrix_store import MatrixStore, read_matrix
 from .replay_compat import (
-    PRE_REPLAY, canonical_failure, legacy_profile, legacy_proof_ok, legacy_trial,
-    pre_replay_trial, same_replay_tools,
+    canonical_failure, legacy_profile, legacy_proof_ok, legacy_trial,
+    prior_identity, prior_profile, same_replay_tools,
 )
 from .scorecard import render
 from .target import TargetError
@@ -244,20 +244,21 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
     if variant not in ("correct", *profile.counterexamples):
         raise ValueError("select a recorded engine and target variant")
     current = profile.project_identity(contract)
-    pre_replay = {**current, "implementation": {**current["implementation"], **PRE_REPLAY}}
+    prior = prior_profile(current)
+    pre_replay = prior_profile(current, early=True)
     cancellation = profile.name == "cancellation"
     legacy = legacy_profile(current, contract, cancellation=cancellation)
     previous = {**legacy, "implementation": {**legacy["implementation"], **_PRE_REDACTION}}
     migrated = identity in (legacy, previous)
-    if identity not in (current, pre_replay) and not migrated:
+    if identity not in (current, prior, pre_replay) and not migrated:
         raise ValueError("contract identity differs from the retained profile")
     spelling_changed = migrated and cancellation
     runner_pin = _PRE_REDACTION["workflow_matrix.py"] if identity == previous else None
 
     def trial_identity(proof):
         result = profile.trial_identity(contract, variant, engine, proof)
-        if identity == pre_replay and not cancellation:
-            return pre_replay_trial(result)
+        if identity in (prior, pre_replay):
+            return prior_identity(result, early=identity == pre_replay)
         return (legacy_trial(result, contract, engine, cancellation=cancellation, runner_pin=runner_pin)
                 if migrated else result)
 

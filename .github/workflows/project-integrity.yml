@@ -35,3 +35,9 @@ jobs:
             echo "**Behavioral drift detected** against \`$REVIEWED_BASE\`. See the change report in the job log." >> "$GITHUB_STEP_SUMMARY"
           fi
       - run: python -m pytest -q
+      - name: Exercise the installed wheel from outside the checkout
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheel" .
+          python -m venv "$RUNNER_TEMP/qualified"
+          "$RUNNER_TEMP/qualified/bin/python" -m pip install "$RUNNER_TEMP"/wheel/*.whl
+          "$RUNNER_TEMP/qualified/bin/python" scripts/check_candidate.py

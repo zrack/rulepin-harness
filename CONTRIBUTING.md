@@ -1,5 +1,9 @@
 # Contributing
 
+## First contribution
+
+[Run an application outside this repository](docs/onboarding/FIRST_APP.md). Use the refund or seat example, introduce the documented defect, follow the printed replay command and verify a repair. Then try a rule of your own. Report the time to define the rule separately from integration, any assistance and the number of lines needed to connect it. Keep registries and runs local.
+
 ## Working with source
 
 Use Python 3.12 and a fresh virtual environment. For a demo, follow the [README](README.md#run-the-local-demo). To edit the harness, install the trusted checkout in editable mode. Reinstall after changing package metadata, dependencies or command names.
@@ -13,6 +17,8 @@ rulepin doctor --workflow library-loan
 The CLI checks the loaded files against the checkout before validation, execution and replay. A stale install exits `2`. For an intentional historical replay, use a separate matching checkout and environment. Preserve the original evidence directory. A change in contract or implementation can invalidate exact replay.
 
 ## CI and release checks
+
+CI builds a wheel, installs it in a separate environment and runs `python scripts/check_candidate.py` using that environment. The check exercises both applications, pin changes, replay, redaction, repair and the Python refund comparison. The [release candidate guide](docs/RELEASE_CANDIDATE.md) covers the additional pinned tool checks.
 
 Run the [local demo](README.md#run-the-local-demo) and [replay the failure](README.md#replay-a-saved-failure) to see what the harness records. Read the [architecture guide](ARCHITECTURE.md) before changing a workflow or an adapter.
 

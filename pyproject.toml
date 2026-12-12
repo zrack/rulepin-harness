@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "verified-application-harness"
-version = "0.1.0"
+version = "0.2.0rc1"
 description = "Local-first behavioral conformance testing for explicitly enrolled applications"
 requires-python = ">=3.12"
 license = "Apache-2.0"
@@ -25,6 +25,11 @@ where = ["src"]
 vah = ["data/workflow_cancel/*.json", "data/library_loan/*.json"]
 
 [tool.setuptools.data-files]
+"share/verified-application-harness/examples/refunds" = ["examples/refunds/app.py", "examples/refunds/rulepin.json"]
+"share/verified-application-harness/examples/reservations" = ["examples/reservations/app.py", "examples/reservations/rulepin.json"]
+"share/verified-application-harness/refunds/bend" = ["contracts/refunds/bend/*.bend", "contracts/refunds/bend/*.mjs"]
+"share/verified-application-harness/refunds/lean" = ["contracts/refunds/lean/*.lean"]
+"share/verified-application-harness/refunds/dafny" = ["contracts/refunds/dafny/*.dfy"]
 "share/verified-application-harness/model" = ["contracts/workflow-cancel/model/*.bend", "contracts/workflow-cancel/model/*.mjs", "contracts/workflow-cancel/model/*.json"]
 "share/verified-application-harness/dafny" = ["contracts/workflow-cancel/dafny/*.dfy"]
 "share/verified-application-harness/lean" = ["contracts/workflow-cancel/lean/*.lean"]

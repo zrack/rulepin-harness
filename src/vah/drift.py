@@ -9,7 +9,7 @@ import subprocess
 from io import BytesIO
 from pathlib import Path
 
-WORKFLOWS = ("cancellation", "library-loan")
+WORKFLOWS = ("cancellation", "library-loan", "external")
 _MAX_SOURCE_BYTES = 1024 * 1024
 _REPLAY_COMPATIBILITY = ("src/vah/replay_compat.py", "src/vah/data/workflow_cancel/legacy-replay.json")
 
@@ -28,7 +28,25 @@ _FORMAL_FILES = {
 _LOAN_TARGET_DEFINITIONS = {"LibraryFixture", "LibraryHandler", "LibraryTarget", "library_target"}
 
 
+def _external_sources():
+    for name in ("refunds", "reservations"):
+        yield "goldens", f"examples/{name}/rulepin.json"
+    for name in ("external", "external_cli", "enroll", "refunds"):
+        yield "comparison", f"src/vah/{name}.py"
+    yield "proof-policy", "src/vah/refund_engines.py"
+    for folder, names in (
+        ("bend", ("model.bend", "LAWS.bend", "PROOF.bend", "bridge.mjs")),
+        ("dafny", ("Model.dfy", "Laws.dfy", "Driver.dfy")),
+        ("lean", ("Model.lean", "Laws.lean", "Audit.lean", "Bridge.lean")),
+    ):
+        for name in names:
+            yield "refund-reference", f"contracts/refunds/{folder}/{name}"
+
+
 def _sources(workflow):
+    if workflow == "external":
+        yield from _external_sources()
+        return
     loan = workflow == "library-loan"
     resource = "src/vah/data/" + ("library_loan" if loan else "workflow_cancel")
     formal = "contracts/" + ("library-loan" if loan else "workflow-cancel")
@@ -98,6 +116,10 @@ def _baseline_sources(repo, commit, paths):
             blobs[path] = (oid, size)
     # The spelling compatibility files may be absent in a pre-migration baseline.
     missing = set(paths) - blobs.keys() - set(_REPLAY_COMPATIBILITY)
+    # A pre-0.2 baseline has none of the new profile. A partial profile is invalid.
+    external = {path for _, path in _external_sources()}
+    if not (external & blobs.keys()):
+        missing -= external
     if missing:
         raise ValueError(f"approved baseline lacks required source: {min(missing)}")
     # One Git invocation reads every approved blob, including objects packed together.

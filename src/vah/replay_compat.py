@@ -22,11 +22,28 @@ PRE_REPLAY = {
 }
 
 
-def pre_replay_trial(current):
-    """Only the library profile also hashes the matrix runner in its trial."""
-    runner = PRE_REPLAY["workflow_matrix.py"]
-    return {**current, "runner_sha256": runner,
-            "components": {**current["components"], "workflow_matrix.py": runner}}
+# Bind the version and all changed writers together. Updating the package
+# version alone must not make a different target, oracle or tool acceptable.
+_PRIOR = {
+    "runner.py": "c159b0cec5f26081161aac2227f52441563a25c9d181de1f94fc0863901d5bfa",
+    "matrix.py": "0452bb3716ec6e31f910d8c06f9b9476a750469c58bb21fb67103a1aa4aa11dd",
+    "workflow_matrix.py": "78b0b6f17e907f1cd4ab1d429d4852faf5250603001b08df8dfa3e7855ed474a",
+    "matrix_store.py": "656861bfc04062817b11254ed1d78abf443ce7466831e4bb30c1b3749e8ef9d3",
+}
+
+
+def prior_profile(current, *, early=False):
+    pins = {**_PRIOR, **PRE_REPLAY} if early else _PRIOR
+    implementation = {k: pins.get(k, v) for k, v in current["implementation"].items()}
+    return {**current, "implementation": implementation}
+
+
+def prior_identity(current, *, early=False):
+    result = {**current, "harness_version": _LEGACY["release"], "runner_sha256": _PRIOR["runner.py"]}
+    if "components" in current:  # Library trials pin the matrix dispatcher.
+        runner = (PRE_REPLAY if early else _PRIOR)["workflow_matrix.py"]
+        result.update(runner_sha256=runner, components={**current["components"], "workflow_matrix.py": runner})
+    return result
 
 
 def legacy_artifacts(contract):

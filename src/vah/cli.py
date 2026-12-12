@@ -25,6 +25,8 @@ def _add_workflow_commands(commands):
     run.add_argument("--variant", choices=VARIANTS, default="correct", help="Bundled synthetic fixture variant")
     repeat.add_argument("--run", required=True, dest="run_id")
     repeat.add_argument("--case", required=True, dest="case_id")
+    from .external_cli import add_commands
+    add_commands(commands, repeat, doctor)
     matrix = commands.add_parser("matrix", help="Verify model proofs and compare engines on identical cases")
     rerun = commands.add_parser("matrix-replay", help="Recheck an engine and replay a saved failure on the normal target or a mutant")
     for command in (run, repeat, matrix):
@@ -68,7 +70,10 @@ def main() -> int:
     from .drift import WORKFLOWS
 
     prog = "rulepin" if Path(sys.argv[0]).stem == "rulepin" else "vah"
-    parser = argparse.ArgumentParser(prog=prog, description="RulePin Harness (Verified Application Harness)")
+    parser = argparse.ArgumentParser(prog=prog, description="RulePin Harness (Verified Application Harness)",
+                                     epilog="External app: init, review files, register, verify, replay. "
+                                            "Place --registry FILE after the command on register, verify, "
+                                            "compare-refunds, doctor or replay. Use run for the built-in fixture.")
     parser.add_argument("--version", action="version",
                         version=f"%(prog)s {version('verified-application-harness')}")
     commands = parser.add_subparsers(dest="command")
@@ -92,6 +97,20 @@ def main() -> int:
             print(json.dumps(report, indent=2) if args.json else format_drift(report))
             return 1 if report["changes"] else 0
         from .doctor import cancellation_contract, check_install, diagnose
+        if args.command == "init":
+            from .enroll import initialize
+            check_install()
+            initialize(args.directory, args.example)
+            print(f"Created {args.example} in {args.directory}. Review app.py and rulepin.json in that directory.")
+            print("These commands use ~/.config/rulepin/registry.json. To use your own file, "
+                  "append --registry PATH to both register and verify.")
+            print(f"cd {shlex.quote(str(args.directory.resolve()))}\n{prog} register app.py\n{prog} verify")
+            return 0
+        if args.command in ("verify", "register", "compare-refunds") or getattr(args, "project", None):
+            from .external_cli import dispatch
+            return dispatch(args, prog)
+        if getattr(args, "registry", None):
+            raise ValueError("supply --project rulepin.json when using --registry")
         if args.command == "doctor":
             diagnose(args.workflow, args.contract, args.tools, tuple(dict.fromkeys(args.engine or ["python"])))
             return 0
@@ -138,8 +157,8 @@ def main() -> int:
     except subprocess.SubprocessError:
         print("INCONCLUSIVE: verifier failed or timed out. Check tool availability and retry.", file=sys.stderr)
         return 2
-    except (ValueError, OSError, RecursionError) as exc:
-        detail = "details withheld by the evidence policy" if getattr(args, "redact_field", None) else str(exc)
+    except (ValueError, OSError, RuntimeError) as exc:
+        detail = "details withheld by the evidence policy" if (getattr(args, "redact_field", None) or getattr(args, "redact", False)) else str(exc)
         print(f"INCONCLUSIVE: {detail}", file=sys.stderr)
         return 2
 

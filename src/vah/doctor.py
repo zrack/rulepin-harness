@@ -62,6 +62,8 @@ def _different_files(root):
     for relative, loaded, patterns in (
         ("src/vah", PACKAGE, ("*.py", "engines/*.py", "data/*/*.json")),
         ("contracts/workflow-cancel", installed, ("*/*.bend", "*/*.dfy", "*/*.lean", "*/*.mjs", "*/*.json")),
+        ("examples", installed / "examples", ("*/app.py", "*/rulepin.json")),
+        ("contracts/refunds", installed / "refunds", ("*/*.bend", "*/*.dfy", "*/*.lean", "*/*.mjs")),
         ("contracts/library-loan", installed / "library-loan", ("*/*.bend", "*/*.dfy", "*/*.lean", "*/*.mjs")),
     ):
         if SOURCE:

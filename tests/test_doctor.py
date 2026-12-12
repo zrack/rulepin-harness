@@ -29,7 +29,7 @@ def invoke(cwd, *args, command="rulepin", source=False):
 
 @pytest.fixture
 def checkout(tmp_path):
-    for name in ("src/vah", "contracts"):
+    for name in ("src/vah", "contracts", "examples"):
         shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copyfile(ROOT / "pyproject.toml", tmp_path / "pyproject.toml")
     return tmp_path
@@ -72,7 +72,8 @@ def test_changed_expected_answer_blocks_stale_cli_before_success(checkout):
     assert "stale installation" not in source.stderr
 
 
-@pytest.mark.parametrize("name", ["src/vah/fixture.py", "contracts/library-loan/lean/Laws.lean"])
+@pytest.mark.parametrize("name", ["src/vah/fixture.py", "contracts/library-loan/lean/Laws.lean",
+                                   "examples/refunds/rulepin.json", "contracts/refunds/lean/Laws.lean"])
 def test_changed_source_is_compared_without_executing_it(checkout, name):
     (checkout / name).write_text('raise RuntimeError("unexpected import")')
     result = invoke(checkout, "doctor")
