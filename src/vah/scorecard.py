@@ -24,7 +24,7 @@ def render(card):
         f"**Expanded experiment acceptance:** {'passed' if card['expanded_acceptance'] else 'incomplete'}. "
         "Each available engine exercises a fresh loopback fixture per target variant. "
         "Proof results describe the model. Target results describe these recorded cases.", "",
-        "| Engine | Formal result | Broken rule | Restored | Refactor | Golden cases | All oracle cases | Correct target | Mutants caught | Counterexamples replayed |",
+        "| Engine | Formal result | Broken rule | Restored | Refactor | Golden cases | All oracle cases | Normal target | Mutants caught | Mutant replays |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
@@ -35,12 +35,27 @@ def render(card):
         reproduced = sum(v["reproduced"] for v in row.get("replays", {}).values())
         available = "total_agreement" in row
         result = targets.get("correct", {}).get("conformance", "—")
-        if result == "PASS":
+        if result in ("PASS", "FAIL"):
             result += f" ({targets['correct']['mismatched_cases']} mismatches)"
         lines.append(f"| {row['engine']} | {row['proof']} | {status('negative')} | {status('restored')} | "
                      f"{status('refactor')} | {str(row['golden_agreement']) + '/' + str(s['golden']) if available else '—'} | "
                      f"{str(row['total_agreement']) + '/' + str(total) if available else '—'} | {result} | "
                      f"{str(detected) + '/3' if targets else '—'} | {str(reproduced) + '/3' if targets else '—'} |")
+    failures = [(row["engine"], row["target"]["correct"]["first_failure"]) for row in rows
+                if row.get("target", {}).get("correct", {}).get("first_failure")]
+    if failures:
+        lines += ["", "## Unexpected target failures", "",
+                  "The normal target (`correct`) broke the rule. The mutant replay count covers only the "
+                  "deliberately broken controls. Each example below shows the first difference in the shortest "
+                  "failing case saved for that engine.", ""]
+        for engine, failure in failures:
+            laws = ", ".join(failure["law_ids"]) or "model mismatch"
+            lines += [f"- **{engine}** · `{failure['case']}`, step {failure['step']} · {laws}. "
+                      f"Expected `{failure['expected']}`, observed `{failure['actual']}`. "
+                      f"[Full trial]({engine}/correct.json)", "",
+                      f"  `vah matrix-replay --run {card['run_id']} --engine {engine} "
+                      f"--variant correct --case {failure['case']}`", ""]
+        lines += ["Reuse the original `--runs-dir` and `--tools` options if supplied."]
     lines += ["", "## Time and effort", "",
               "Seconds are wall time on this host. Proof is the valid-model check. Build is the adapter’s "
               "oracle preparation stage. Oracle time covers the complete frozen input batch, excluding HTTP "

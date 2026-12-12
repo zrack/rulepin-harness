@@ -62,7 +62,32 @@ shasum -a 256 bendtt
 
 The expected BendTT executable SHA-256 is `7742fd5db4799db967e784df997263e9df673122608c3fdacd375dd55c4a325a`. The pinned Node executable is the Apple Silicon Homebrew `26.12.1_1` build with SHA-256 `92a0c4293164f55741d9b3fbf00bd61c50263ccfa847b583348f5eb5f64f6d08`. The adapter checks those executable bytes before running a proof or bridge. If a pinned build is unavailable, run the Python baseline or another configured formal engine.
 
+## Check readiness
+
+```sh
+rulepin doctor --workflow library-loan
+rulepin doctor --engine bend --engine dafny --engine lean --tools .vah-tools.local.json
+```
+
+Check the loaded source or package, revision and digest. With no selected engine, only Python and local loopback are required. A requested but missing tool, an invalid contract or a mismatched install exits 2. An available tool still needs its pinned matrix checks. `--contract` supports the cancellation profile for `doctor`, `validate`, `run` and `replay`. Both registered workflows support `matrix`. Replay reads the workflow from the run.
+
 ## Replay independently
+
+| Output | Question it answers |
+| --- | --- |
+| Experiment | Did the normal fixture match, did the required checks run, and did all deliberate controls fail and replay as expected? |
+| Execution | Did all target trials finish? A completed trial can contain a mismatch. |
+| Normal target | What happened on the ordinary fixture? `NOT_RUN` means the engine did not reach it. |
+| Proof | What did the verifier establish about the model? Python reports `NOT_CONFIGURED`. |
+
+For a newly discovered failure, copy the command printed alongside the first divergent step. For example, if a third cancellation incorrectly changes a completed job and the retained case is `generated-030`, run the following command with the affected run ID.
+
+```sh
+rulepin matrix-replay --engine python --variant correct --run RUN_ID --case generated-030
+```
+
+A passing fixture produces no such counterexample. Find the recorded observations under `runs/RUN_ID/python/correct.json`. Preserve any original `--tools` and `--runs-dir` options. Exact replay checks the original implementation and uses the saved inputs without regenerating the suite. A repair on different source needs a new run. Archived v1 matrices only support the intentional controls.
+
 
 The completed matrix retains the exact ordered scenarios before checking any engine and binds them to the results by SHA-256. Use the run ID shown by the CLI and a counterexample listed in that engine's JSON record. This reproves the selected engine, checks the bound toolchain and runtime identities, resets a fresh fixture, and compares the repeated observations with the saved mismatch.
 
@@ -135,7 +160,7 @@ For the conventional cancellation runner, including `vah replay`, incomplete exe
 | 2 | The request or execution was inconclusive, including invalid evidence, invalid configuration, limits, an oracle disagreement or a fixture timeout. |
 | 3 | Cases completed and the selected contract still requires a formal verdict that this runner cannot supply. |
 
-`vah matrix` returns 0 when the selected experiment succeeds, including its intentional negative controls, and 2 when incomplete. `vah matrix-replay` returns 0 for successful reproduction and 2 when unable to reproduce. Read the reported conformance separately.
+`vah matrix` returns 0 when the selected experiment succeeds, including its intentional negative controls, and 2 when a target fails unexpectedly or the experiment is incomplete. `vah matrix-replay` returns 0 for successful reproduction and 2 when unable to reproduce. Read the reported conformance separately.
 
 ```sh
 vah run --variant M2 --redact-field state

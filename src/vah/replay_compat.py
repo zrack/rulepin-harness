@@ -1,4 +1,4 @@
-"""Read evidence from the v0.1.0 spelling without changing its retained bytes."""
+"""Recognize pinned earlier writers without changing their retained bytes."""
 
 import json
 from importlib.resources import files
@@ -13,6 +13,20 @@ _LEGACY = json.loads(
     files("vah").joinpath("data", "workflow_cancel", "legacy-replay.json").read_bytes()
 )
 SOURCE_PINS = _LEGACY["sources"]
+
+# Public f74b018 stored complete normal-target failures but exposed only
+# mutant replay. Match the pair together, preserving all other source pins.
+PRE_REPLAY = {
+    "workflow_matrix.py": "d54da0eeda6b72aa33a3d03f8408f1f93e61bf10f71e4892e8b08069e6d47c0e",
+    "matrix_store.py": "52e509f7cc761dc2910e0acb3bc11d83b152aa7b675caef2218198805006293e",
+}
+
+
+def pre_replay_trial(current):
+    """Only the library profile also hashes the matrix runner in its trial."""
+    runner = PRE_REPLAY["workflow_matrix.py"]
+    return {**current, "runner_sha256": runner,
+            "components": {**current["components"], "workflow_matrix.py": runner}}
 
 
 def legacy_artifacts(contract):

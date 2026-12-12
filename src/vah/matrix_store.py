@@ -3,9 +3,11 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from uuid import UUID, uuid4
 
+from .contracts import _parse
 from .redaction import SUMMARY_POLICY, matrix_summary, protects_state
 
 
@@ -67,15 +69,26 @@ def read_matrix(root: Path, run_id: str):
             raise ValueError("matrix artifact exceeds its size budget")
         return data
 
-    manifest = json.loads(read("manifest.json", 65536))
-    if manifest.get("format") != "vah.matrix/1" or manifest.get("run_id") != run_id:
+    manifest = _parse(read("manifest.json", 65536), "matrix manifest")
+    if (not isinstance(manifest, dict) or manifest.get("format") != "vah.matrix/1"
+            or manifest.get("run_id") != run_id):
         raise ValueError("incorrect matrix manifest")
     if "redaction" in manifest:
         raise ValueError("redacted evidence omits replay inputs")
+    digests = manifest.get("artifacts")
+    if not isinstance(digests, dict) or not digests or any(
+        not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value) for value in digests.values()
+    ):
+        raise ValueError("invalid matrix artifact digests")
 
     def read_json(name):
+        if name not in digests or Path(name).is_absolute() or ".." in Path(name).parts:
+            raise ValueError("required matrix artifact missing")
         data = read(name, 16 * 1024 * 1024)
-        if manifest["artifacts"].get(name) != file_digest(data):
+        if digests[name] != file_digest(data):
             raise ValueError("matrix artifact failed its integrity check")
-        return json.loads(data)
-    return read_json, manifest["artifacts"]
+        obj = _parse(data, "matrix artifact")
+        if not isinstance(obj, dict):
+            raise ValueError("expected an object in retained matrix evidence")
+        return obj
+    return read_json, digests

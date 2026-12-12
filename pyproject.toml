@@ -16,6 +16,7 @@ test = ["pytest==9.2.0"]
 
 [project.scripts]
 vah = "vah.cli:main"
+rulepin = "vah.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

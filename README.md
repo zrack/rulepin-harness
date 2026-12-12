@@ -46,11 +46,14 @@ You need Python 3.12, access to a Python package index, and permission to run a 
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
-vah validate
-vah run
+rulepin doctor
+rulepin validate
+rulepin run
 ```
 
-`vah validate` and `vah run` both exit `0`. The run shows `target PASS`, `execution COMPLETE` and **4/4 cases, 0 mismatched**. This quickstart uses the Python reference. Its proof status is `NOT_CONFIGURED`.
+`rulepin` and `vah` run the same CLI on this branch. Older installs may expose only `vah`. Use the commands above from the current checkout to get the new preflight. `doctor` shows the installed files, checkout revision when available, contract fingerprint and local fixture access. Missing optional proof tools are fine for this demo. If it reports a stale installation, [follow the contributor setup](CONTRIBUTING.md#working-with-source).
+
+`rulepin validate` and `rulepin run` both exit `0`. The run shows `target PASS`, `execution COMPLETE` and **4/4 cases, 0 mismatched**. This quickstart uses the Python reference. Its proof status is `NOT_CONFIGURED`.
 
 ## Replay a saved failure
 
@@ -69,6 +72,12 @@ vah replay --run RUN_ID --case cancel-completed
 Expect exit `1` again. The replay executes one saved case against a fresh copy of the same fixture. Each run has its own `runs/<run-id>/run.json`. The replay report identifies its source in `replay_of`.
 
 The cancellation workflow accepts `CANCELLED` as an input alias and emits `CANCELED` in new results. The `cancel-cancelled` scenario ID remains valid. Both replay commands can read v0.1.0 evidence after verifying its original integrity and identity. They use the current spelling in new results and leave the retained files as recorded.
+
+### When the normal target fails
+
+Run `rulepin matrix --workflow library-loan --engine python`. On a clean checkout the experiment passes, including its three intentional defects. If the normal fixture breaks, the output identifies a saved case, the first step that diverged, the rule, the expected and observed states, and the evidence path. Copy the printed `matrix-replay --variant correct` command. Here `correct` names the normal fixture even when that fixture is wrong.
+
+An experiment can finish every case and still fail. Matrix exit `2` means a failed or incomplete experiment. An exact matrix replay exits `0` when it reproduces the failure. The target still reads `FAIL`. [Read the three outcomes](docs/onboarding/ENGINE_MATRIX.md#replay-independently).
 
 ## Choose a use case
 
