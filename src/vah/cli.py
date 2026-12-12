@@ -1,18 +1,23 @@
 import argparse
 import json
+import shlex
+import subprocess
 import sys
 from importlib.metadata import version
 from pathlib import Path
+
 
 def _add_workflow_commands(commands):
     from .engine_registry import ENGINES
     from .target import VARIANTS
     from .workflow_profiles import NAMES
 
+    doctor = commands.add_parser("doctor", help="Check the active RulePin install, contract, tools and loopback")
+    doctor.add_argument("--engine", choices=ENGINES, action="append", help="Require an engine (repeatable, default: python)")
     validate = commands.add_parser("validate", help="Validate the contract and its golden cases")
     run = commands.add_parser("run", help="Compare the enrolled local fixture with the Python oracle")
     repeat = commands.add_parser("replay", help="Repeat a saved case on its pinned local fixture")
-    for command in (validate, run, repeat):
+    for command in (doctor, validate, run, repeat):
         command.add_argument("--contract", type=Path, help="Use a local manifest for the workflow.cancel profile")
     for command in (run, repeat):
         command.add_argument("--runs-dir", type=Path, default=Path("runs"), help="Local evidence directory")
@@ -21,27 +26,49 @@ def _add_workflow_commands(commands):
     repeat.add_argument("--run", required=True, dest="run_id")
     repeat.add_argument("--case", required=True, dest="case_id")
     matrix = commands.add_parser("matrix", help="Verify model proofs and compare engines on identical cases")
-    rerun = commands.add_parser("matrix-replay", help="Recheck an engine and replay a retained mutant case")
+    rerun = commands.add_parser("matrix-replay", help="Recheck an engine and replay a saved failure on the normal target or a mutant")
     for command in (run, repeat, matrix):
         command.add_argument("--redact-field", choices=["state"],
                              help="Protect state by retaining only a summary, without replay inputs")
-    for command in (matrix, rerun):
+    for command in (doctor, matrix):
+        command.add_argument("--workflow", choices=NAMES, default="cancellation", help="Enrolled behavioral workflow")
+    for command in (doctor, matrix, rerun):
         command.add_argument("--tools", type=Path, help="JSON map of trusted local tool names to absolute paths")
+    for command in (matrix, rerun):
         command.add_argument("--runs-dir", type=Path, default=Path("runs"))
-    matrix.add_argument("--workflow", choices=NAMES, default="cancellation", help="Enrolled behavioral workflow")
     matrix.add_argument("--engine", choices=ENGINES, action="append", help="Select an engine (repeatable)")
     matrix.add_argument("--count", type=int, default=100, help="Generated cases in addition to the workflow goldens")
     matrix.add_argument("--seed", type=int, default=20261127)
     rerun.add_argument("--engine", choices=ENGINES, required=True)
-    rerun.add_argument("--variant", choices=VARIANTS[1:], required=True)
+    rerun.add_argument("--variant", choices=VARIANTS, required=True)
     rerun.add_argument("--run", required=True, dest="run_id")
     rerun.add_argument("--case", required=True, dest="case_id")
+
+
+def _print_matrix_row(prog, args, directory, engine, row):
+    normal = row.get("target", {}).get("correct", {})
+    experiment = "PASS" if row["passed"] else "FAIL" if row["integration"] == "COMPLETE" else "INCOMPLETE"
+    print(f"{engine}: proof {row['proof']} · experiment {experiment} · execution {row['integration']} · "
+          f"normal target {normal.get('conformance', 'NOT_RUN')}")
+    failure = normal.get("first_failure")
+    if args.redact_field or not failure:
+        return
+    laws = ", ".join(failure["law_ids"]) or "model mismatch"
+    print(f"  {failure['case']} · step {failure['step']} · {laws} · "
+          f"expected {failure['expected']}, observed {failure['actual']}")
+    print(f"  Evidence: {directory / engine / 'correct.json'}")
+    command = [prog, "matrix-replay", "--engine", engine, "--variant", "correct", "--run",
+               directory.name, "--case", failure["case"], "--runs-dir", str(args.runs_dir)]
+    if args.tools:
+        command.extend(["--tools", str(args.tools)])
+    print(f"  {shlex.join(command)}")
 
 
 def main() -> int:
     from .drift import WORKFLOWS
 
-    parser = argparse.ArgumentParser(prog="vah", description="Verified Application Harness")
+    prog = "rulepin" if Path(sys.argv[0]).stem == "rulepin" else "vah"
+    parser = argparse.ArgumentParser(prog=prog, description="RulePin Harness (Verified Application Harness)")
     parser.add_argument("--version", action="version",
                         version=f"%(prog)s {version('verified-application-harness')}")
     commands = parser.add_subparsers(dest="command")
@@ -64,6 +91,12 @@ def main() -> int:
             report = compare_drift(args.repo, args.baseline, tuple(dict.fromkeys(args.workflow or WORKFLOWS)))
             print(json.dumps(report, indent=2) if args.json else format_drift(report))
             return 1 if report["changes"] else 0
+        from .doctor import cancellation_contract, check_install, diagnose
+        if args.command == "doctor":
+            diagnose(args.workflow, args.contract, args.tools, tuple(dict.fromkeys(args.engine or ["python"])))
+            return 0
+        if args.command in ("validate", "run", "matrix", "replay", "matrix-replay"):
+            check_install(getattr(args, "contract", None))
         if args.command in ("matrix", "matrix-replay"):
             from .engine_registry import ENGINES, read_tools
             from .redaction import evidence_policy
@@ -74,7 +107,7 @@ def main() -> int:
                 with evidence_policy(args.redact_field):
                     card, directory = run_matrix(args.runs_dir, tools, selected, args.count, args.seed, workflow=args.workflow)
                 for engine, row in card["engines"].items():
-                    print(f"{engine}: proof {row['proof']} · experiment {'PASS' if row['passed'] else 'INCOMPLETE'}")
+                    _print_matrix_row(prog, args, directory, engine, row)
                 if args.redact_field:
                     print(f"Redacted summary: {directory / 'scorecard.json'}")
                 else:
@@ -84,13 +117,15 @@ def main() -> int:
             print(f"{args.engine} {args.variant} {args.case_id}: "
                   f"{'reproduced' if result['reproduced'] else 'did not reproduce'}")
             print(f"Observed target conformance: {result['trial']['conformance']}")
+            trial = result["trial"]
+            if trial.get("integration") == "ERROR":
+                print(f"Execution ERROR: {trial.get('error', 'incomplete target execution')}", file=sys.stderr)
             if result.get("migration"):
                 print("Replayed v0.1.0 evidence using the CANCELED state spelling.")
             return 0 if result["reproduced"] else 2
-        from .contracts import load_contract
         from .redaction import evidence_policy
         from .runner import execute, replay
-        contract = load_contract(args.contract)
+        contract = cancellation_contract(args.contract)
         if args.command == "validate":
             print(f"Valid {contract.manifest['id']} {contract.manifest['version']} · "
                   f"{len(contract.examples)} golden cases · {contract.digest}")
@@ -100,6 +135,9 @@ def main() -> int:
                 report, path = execute(contract, args.variant, args.runs_dir)
             else:
                 report, path = replay(contract, args.runs_dir, args.run_id, args.case_id)
+    except subprocess.SubprocessError:
+        print("INCONCLUSIVE: verifier failed or timed out. Check tool availability and retry.", file=sys.stderr)
+        return 2
     except (ValueError, OSError, RecursionError) as exc:
         detail = "details withheld by the evidence policy" if getattr(args, "redact_field", None) else str(exc)
         print(f"INCONCLUSIVE: {detail}", file=sys.stderr)

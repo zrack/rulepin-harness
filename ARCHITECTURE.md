@@ -26,7 +26,7 @@ The reference receives the initial state and ordered actions. The target's respo
 
 | Component | Responsibility | Where to start |
 | --- | --- | --- |
-| **Entry point and workflow registry** | The installed `vah` CLI selects a command, workflow and engine. Matrix profiles bind the contract, generator, oracle, proof policy, target, comparator and replay identity. | [CLI](src/vah/cli.py) · [Workflow profiles](src/vah/workflow_profiles.py) |
+| **Entry point and workflow registry** | The installed `rulepin` and `vah` commands select a command, workflow and engine. Matrix profiles bind the contract, generator, oracle, proof policy, target, comparator and replay identity. | [CLI](src/vah/cli.py) · [Workflow profiles](src/vah/workflow_profiles.py) |
 | **Contracts and cases** | Registered manifests specify operations, law IDs and limits. Schemas validate cases and observations. Human-reviewed examples anchor the expectations. Matrix runs add generated cases, freeze the concrete sequences and save them before running an engine or target. | [Cancellation resources](src/vah/data/workflow_cancel/) · [Library resources](src/vah/data/library_loan/) · [Scenario generation](src/vah/scenarios.py) |
 | **References and proof** | The Python reference predicts behavior without a proof. Bend 2, Dafny and Lean 4 verify named laws using the selected pinned toolchain. The formal adapters check that an intentional model change fails under unchanged laws, then recheck the restored model and a refactor. The executable oracle must agree with the reviewed cases and the expected values for generated cases. | [Engine registry](src/vah/engine_registry.py) · [Engine adapters](src/vah/engines/) · [Formal models](contracts/) |
 | **Target and comparison** | The built-in adapter starts an isolated HTTP fixture on loopback. It resets before each scenario, runs enrolled operations in order and checks response size, timeout and wire format. The comparator checks exact state after each step, including drift or failed idempotence where the contract requires it. | [Target](src/vah/target.py) · [Cancellation comparison](src/vah/runner.py) · [Library target and comparison](src/vah/loan_target.py) |
@@ -34,6 +34,13 @@ The reference receives the initial state and ordered actions. The target's respo
 | **Contract drift** | A source comparison reports changes to reviewed laws, examples, models, schemas and checkers relative to a Git baseline. | [Drift comparison](src/vah/drift.py) · [Review procedure](docs/onboarding/ENGINE_MATRIX.md#review-behavioral-drift) |
 
 ## Run and replay design
+
+[Preflight](src/vah/doctor.py) resolves the loaded package and prints a contract digest. It compares packaged inputs against a nearby checkout before accepting work. It checks tool paths and whether the local fixture can bind and connect. The matrix verifies pinned tools and checks the model. The checkout revision identifies the working directory. Local edits can exist at that revision.
+
+[Workflow replay](src/vah/workflow_matrix.py) validates the stored identities and proof, rechecks the recorded observations against the comparator, then runs the selected case on a fresh target. A match requires the same steps and observations. A failure at a different step cannot count as a reproduction. New ordinary-target mismatches are reported separately from M1–M3. The CLI chooses the shortest saved failing case, keeping the first tie, and prints its first divergent step. Redacted summaries omit this detail and cannot be replayed.
+
+[Compatibility pins](src/vah/replay_compat.py) recognize specific earlier writers. Original bytes stay intact. A local manifest detects inconsistency. It cannot authenticate who created the evidence.
+
 
 | Path | What happens | What to inspect |
 | --- | --- | --- |

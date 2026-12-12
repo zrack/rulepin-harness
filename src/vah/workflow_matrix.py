@@ -11,7 +11,10 @@ from .contracts import canonical_case
 from .engine_registry import ENGINES
 from .matrix import predictions
 from .matrix_store import MatrixStore, read_matrix
-from .replay_compat import canonical_failure, legacy_profile, legacy_proof_ok, legacy_trial, same_replay_tools
+from .replay_compat import (
+    PRE_REPLAY, canonical_failure, legacy_profile, legacy_proof_ok, legacy_trial,
+    pre_replay_trial, same_replay_tools,
+)
 from .scorecard import render
 from .target import TargetError
 from .workflow_profiles import get_profile
@@ -53,9 +56,22 @@ def _trial(profile, variant, cases, outputs, transitions):
 
 def _replay_case(profile, oracle, case, original, variant, transitions):
     outputs, elapsed = predictions(profile.contract, oracle, [case])
+    if outputs != [case["expected_observations"]]:
+        raise ValueError("fresh oracle disagrees with the retained case")
     new = _trial(profile, variant, [case], outputs, transitions)
     return {"scenario_id": case["scenario_id"], "variant": variant, "oracle_seconds": elapsed, "trial": new,
             "reproduced": new["conformance"] == "FAIL" and new["cases"] == [original]}
+
+
+def _first_failure(failed):
+    """Use the shortest retained failing case. Never shrink or regenerate it."""
+    example = min(failed, key=lambda row: len(row["observations"]))
+    for obs in example["observations"]:
+        diff = obs["diff"]
+        if diff:
+            return {"case": example["scenario_id"], "step": obs["step"],
+                    "law_ids": diff["law_ids"], "expected": diff["expected"], "actual": diff["actual"]}
+    raise ValueError("failure lacks an observed difference")
 
 
 def _exercise(store, profile, engine, summary, proof, oracle, cases, golden_count):
@@ -82,7 +98,11 @@ def _exercise(store, profile, engine, summary, proof, oracle, cases, golden_coun
             "completed": sum(row["status"] in ("PASS", "FAIL") for row in result["cases"]),
             "mismatched_cases": len(failed), "target_seconds": result["target_seconds"],
         }
-        if variant == "correct" or result["integration"] != "COMPLETE":
+        if result["integration"] != "COMPLETE":
+            continue
+        if variant == "correct":
+            if failed and not store.redact_state:
+                summary["target"][variant]["first_failure"] = _first_failure(failed)
             continue
         case_id, law = profile.counterexamples[variant]
         original = next((row for row in failed if row["scenario_id"] == case_id and any(
@@ -158,33 +178,86 @@ def run_matrix(root, tools, selected=ENGINES, count=100, seed=20261127, *, workf
     return card, store.folder
 
 
+class _RecordedTarget:
+    """Check the saved diff against the same comparator before any HTTP call."""
+
+    def __init__(self, observations):
+        self.observations = iter(observations)
+
+    def reset(self, state):
+        pass
+
+    def execute(self, operation, payload):
+        return next(self.observations)["actual"]
+
+
+def _retained_case(profile, cases, trial, summary, oracle, case_id, spelling_changed):
+    rows = trial["cases"]
+    ids = [case["scenario_id"] for case in cases]
+    if (not isinstance(cases, list) or not isinstance(rows, list)
+            or trial["required"] != len(ids) or len(set(ids)) != len(ids)
+            or [row["scenario_id"] for row in rows] != ids
+            or any(row["status"] not in ("FAIL", "PASS") for row in rows)
+            or summary["integration"] != "COMPLETE" or summary["conformance"] != "FAIL"
+            or summary["completed"] != len(ids)
+            or oracle["scenario_sha256"] != trial["scenario_sha256"]
+            or oracle["outputs"] != [case["expected_observations"] for case in cases]):
+        raise ValueError("inconsistent retained case, oracle or trial evidence")
+    failed = [row for row in rows if row["status"] == "FAIL"]
+    if (not failed or len(failed) != summary["mismatched_cases"]
+            or ("first_failure" in summary and summary["first_failure"] != _first_failure(failed))):
+        raise ValueError("inconsistent retained failure summary")
+    if case_id not in ids or rows[ids.index(case_id)]["status"] != "FAIL":
+        raise ValueError("expected one retained counterexample with the requested ID")
+    index = ids.index(case_id)
+    case, failure = cases[index], rows[index]
+    contract = profile.contract
+    contract.validate_case(case)
+    observations = failure["observations"]
+    if (not isinstance(observations, list) or len(observations) != len(case["steps"])
+            or any(type(obs["step"]) is not int for obs in observations)):
+        raise ValueError("incomplete or malformed retained observations")
+    if spelling_changed:
+        case, failure = canonical_case(case), canonical_failure(failure)
+    checked = {"scenario_id": case_id, "observations": []}
+    profile.compare(contract, _RecordedTarget(failure["observations"]), case, case["expected_observations"],
+                    profile.transitions(contract), checked)
+    if checked != failure:
+        raise ValueError("retained observations disagree with the recorded failure")
+    return case, failure
+
+
 def replay_matrix(root, run_id, engine, variant, case_id, tools):
     if engine not in ENGINES:
-        raise ValueError("select a recorded engine and mutant")
+        raise ValueError("select a recorded engine and target variant")
     read, digests = read_matrix(root, run_id)
     identity = read("profile.json")
-    if not isinstance(identity, dict):
-        raise ValueError("invalid retained workflow profile")
     if "format" not in identity and identity.get("profile") == "workflow-cancel-engine-comparison/1":
-        return archived.replay_matrix(root, run_id, engine, variant, case_id, tools)
+        try:
+            return archived.replay_matrix(root, run_id, engine, variant, case_id, tools)
+        except (KeyError, IndexError, TypeError, AttributeError) as exc:
+            raise ValueError("invalid archived workflow evidence") from exc
     if identity.get("format") != "vah.workflow-profile/2" or not isinstance(identity.get("workflow"), str):
         raise ValueError("unknown retained workflow profile")
     profile = get_profile(identity["workflow"])
     contract = profile.contract
-    if variant not in profile.counterexamples:
-        raise ValueError("select a recorded engine and mutant")
+    if variant not in ("correct", *profile.counterexamples):
+        raise ValueError("select a recorded engine and target variant")
     current = profile.project_identity(contract)
+    pre_replay = {**current, "implementation": {**current["implementation"], **PRE_REPLAY}}
     cancellation = profile.name == "cancellation"
     legacy = legacy_profile(current, contract, cancellation=cancellation)
     previous = {**legacy, "implementation": {**legacy["implementation"], **_PRE_REDACTION}}
     migrated = identity in (legacy, previous)
-    if identity != current and not migrated:
+    if identity not in (current, pre_replay) and not migrated:
         raise ValueError("contract identity differs from the retained profile")
     spelling_changed = migrated and cancellation
     runner_pin = _PRE_REDACTION["workflow_matrix.py"] if identity == previous else None
 
     def trial_identity(proof):
         result = profile.trial_identity(contract, variant, engine, proof)
+        if identity == pre_replay and not cancellation:
+            return pre_replay_trial(result)
         return (legacy_trial(result, contract, engine, cancellation=cancellation, runner_pin=runner_pin)
                 if migrated else result)
 
@@ -193,23 +266,25 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
         cases = read("scenarios.json")["cases"]
         trial = read(f"{engine}/{variant}.json")
         retained = read(f"{engine}/proof.json")
+        oracle = read(f"{engine}/oracle.json")
         if (card["format"] != "vah.scorecard/2" or card["workflow"] != profile.name or card["run_id"] != run_id
-                or card["scenario_sha256"] != digests["scenarios.json"] or engine not in card["engines"]
+                or card["profile"] != identity["profile"] or card["scenario_sha256"] != digests["scenarios.json"]
+                or card["engines"][engine]["engine"] != engine
                 or trial["variant"] != variant or trial["scenario_sha256"] != digests["scenarios.json"]
                 or trial["proof_sha256"] != digests[f"{engine}/proof.json"] or trial["integration"] != "COMPLETE"
                 or trial["conformance"] != "FAIL"
                 or not (legacy_proof_ok(engine, retained) if spelling_changed else profile.proof_ok(engine, retained))
                 or trial["identity"] != trial_identity(retained)):
             raise ValueError("retained counterexample has inconsistent identity, proof or scenario evidence")
-        matches = [c for c in cases if c["scenario_id"] == case_id]
-        failures = [r for r in trial["cases"] if r["scenario_id"] == case_id and r["status"] == "FAIL"]
-        if len(matches) != 1 or len(failures) != 1:
-            raise ValueError("expected one retained counterexample with the requested ID")
-        contract.validate_case(matches[0])
-        case, failure = matches[0], failures[0]
-        if spelling_changed:
-            case, failure = canonical_case(case), canonical_failure(failure)
-    except (KeyError, IndexError, TypeError) as exc:
+        engine_row = card["engines"][engine]
+        if (engine_row["proof"] != retained["status"]
+                or engine_row["integration"] not in ("COMPLETE", "ERROR")
+                or (variant == "correct" and (engine_row["passed"] is not False
+                    or card["selected_passed"] is not False or card["expanded_acceptance"] is not False))):
+            raise ValueError("scorecard contradicts the retained failure or proof")
+        summary = engine_row["target"][variant]
+        case, failure = _retained_case(profile, cases, trial, summary, oracle, case_id, spelling_changed)
+    except (KeyError, IndexError, TypeError, AttributeError, TargetError) as exc:
         raise ValueError("invalid retained workflow evidence") from exc
     with tempfile.TemporaryDirectory(prefix="vah-replay-") as tmp:
         proof, oracle = profile.prepare(engine, Path(tmp) / engine, tools)

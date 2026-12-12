@@ -1,8 +1,22 @@
 # Contributing
 
+## Working with source
+
+Use Python 3.12 and a fresh virtual environment. For a demo, follow the [README](README.md#run-the-local-demo). To edit the harness, install the trusted checkout in editable mode. Reinstall after changing package metadata, dependencies or command names.
+
+```sh
+python -m pip install -e '.[test]'
+rulepin doctor
+rulepin doctor --workflow library-loan
+```
+
+The CLI checks the loaded files against the checkout before validation, execution and replay. A stale install exits `2`. For an intentional historical replay, use a separate matching checkout and environment. Preserve the original evidence directory. A change in contract or implementation can invalidate exact replay.
+
+## CI and release checks
+
 Run the [local demo](README.md#run-the-local-demo) and [replay the failure](README.md#replay-a-saved-failure) to see what the harness records. Read the [architecture guide](ARCHITECTURE.md) before changing a workflow or an adapter.
 
-Use Python 3.12 or newer, Git and a terminal with permission to run local loopback fixtures. In an activated virtual environment, run:
+CI installs a regular package to exercise the installed entry points. With Git and local loopback access, run these commands in a separate, clean environment.
 
 ```sh
 python -m pip install '.[test]'
