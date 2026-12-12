@@ -141,7 +141,10 @@ def diagnose(workflow, manifest, profile, engines):
     except (KeyError, IndexError, TypeError, AttributeError) as error:
         raise ValueError(f"invalid {workflow} contract or examples") from error
     print(f"Loaded contract: {identity} · SHA-256 {contract.digest}")
-    print("Scope: validate, run and replay support cancellation only. Matrix supports cancellation and library-loan.")
+    print("Built-in fixtures: validate, run and replay use cancellation by default. "
+          "Matrix supports cancellation and library-loan.")
+    print("External apps: use verify and replay --project rulepin.json. "
+          "Use compare-refunds for the refund references.")
     check_install(manifest, describe=True)
     print("python: in-process reference. Optional tools below check paths only. Matrix verifies pins and proofs.")
     unavailable = []

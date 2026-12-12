@@ -46,6 +46,7 @@ def test_alias_reports_active_version_and_workflow(command, workflow):
     assert contract.digest in result.stdout and contract.manifest["id"] in result.stdout
     assert f"RulePin Harness {release}" in result.stdout and "Loaded files:" in result.stdout
     assert "127.0.0.1" in result.stdout and "No cases or proofs ran" in result.stdout
+    assert "verify and replay --project rulepin.json" in result.stdout and "compare-refunds" in result.stdout
     assert "Preflight passed" in result.stdout and "lean: missing" in result.stdout
 
 
