@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="542" viewBox="0 0 1040 542" role="img" aria-labelledby="title desc">
+<title id="title">How RulePin checks one case</title>
+<desc id="desc">After verifying the registered files, RulePin runs a case in a fresh process and compares the app output with the reviewed answer. The wrong-owner case expects Ana, but the app returns null. Save the mismatch, replay it with the same files, then repair the app and run all the cases again.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1040" height="542" rx="20" fill="#112c43" stroke="none" stroke-width="2"/>
+<text x="36" y="41" font-size="17" fill="#63e6be" font-weight="700" text-anchor="start" letter-spacing="1.5">RULEPIN   /   HOW IT WORKS</text>
+<text x="34" y="94" font-size="41" fill="#ffffff" font-weight="700" text-anchor="start">One case, two answers</text>
+<text x="36" y="135" font-size="24" fill="#d7e9f1" font-weight="400" text-anchor="start">Who holds seat A after Ben tries to release it?</text>
+<rect x="34" y="169" width="282" height="182" rx="12" fill="#203f59" stroke="none" stroke-width="2"/>
+<text x="56" y="207" font-size="17" fill="#63e6be" font-weight="700" text-anchor="start" letter-spacing="1.5">REVIEWED CASE</text>
+<text x="56" y="247" font-size="29" fill="#ffffff" font-weight="700" text-anchor="start">wrong-owner</text>
+<text x="56" y="289" font-size="21" fill="#ffffff" font-weight="400" text-anchor="start">Ana reserves seat A.</text>
+<text x="56" y="320" font-size="21" fill="#ffffff" font-weight="400" text-anchor="start">Ben requests release.</text>
+<path d="M316 260h23V206h26M339 260v55h26" stroke="#63e6be" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M358 199l7 7 -7 7M358 308l7 7 -7 7" stroke="#63e6be" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="372" y="160" width="304" height="92" rx="12" fill="#d8f8e9" stroke="none" stroke-width="2"/>
+<rect x="372" y="269" width="304" height="92" rx="12" fill="#e2eef7" stroke="none" stroke-width="2"/>
+<text x="394" y="194" font-size="21" fill="#006659" font-weight="700" text-anchor="start">Reviewed answer</text>
+<text x="394" y="232" font-size="30" fill="#143249" font-weight="700" text-anchor="start">"Ana"</text>
+<text x="394" y="303" font-size="21" fill="#295f86" font-weight="700" text-anchor="start">Application output</text>
+<text x="394" y="341" font-size="30" fill="#143249" font-weight="700" text-anchor="start">null</text>
+<path d="M676 206h31v109h-31" stroke="#63e6be" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M707 260h24m-8 -8 8 8 -8 8" stroke="#63e6be" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="739" y="169" width="267" height="182" rx="12" fill="#ffffff" stroke="none" stroke-width="2"/>
+<g transform="translate(760 189)">
+<rect x="0" y="0" width="164" height="35" rx="18" fill="#ffeadc" stroke="none" stroke-width="2"/>
+<path d="M15 11l13 13m0-13L15 24" stroke="#ac3922" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="39" y="24" font-size="18" fill="#ac3922" font-weight="700" text-anchor="start">MISMATCH</text>
+</g>
+<text x="760" y="264" font-size="29" fill="#143249" font-weight="700" text-anchor="start">Step 2</text>
+<text x="760" y="302" font-size="21" fill="#39566a" font-weight="400" text-anchor="start">RulePin saves the</text>
+<text x="760" y="329" font-size="21" fill="#39566a" font-weight="400" text-anchor="start">case and both results.</text>
+<path d="M872 351v14q0 9 -10 9H109q-10 0 -10 9v6m-7 -7 7 7 7 -7" stroke="#63e6be" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="34" y="394" width="972" height="117" rx="12" fill="#203f59" stroke="none" stroke-width="2"/>
+<text x="55" y="441" font-size="26" fill="#63e6be" font-weight="700" text-anchor="start">Inspect</text>
+<text x="55" y="478" font-size="21" fill="#ffffff" font-weight="400" text-anchor="start">Find the first difference.</text>
+<text x="376" y="441" font-size="26" fill="#63e6be" font-weight="700" text-anchor="start">Replay</text>
+<text x="376" y="478" font-size="21" fill="#ffffff" font-weight="400" text-anchor="start">Use the same files.</text>
+<text x="676" y="441" font-size="26" fill="#63e6be" font-weight="700" text-anchor="start">Repair</text>
+<text x="676" y="478" font-size="21" fill="#ffffff" font-weight="400" text-anchor="start">Fix, register and verify.</text>
+<path d="M311 435h35m-8 -8 8 8 -8 8" stroke="#63e6be" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M610 435h35m-8 -8 8 8 -8 8" stroke="#63e6be" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+</svg>

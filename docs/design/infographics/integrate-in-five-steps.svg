@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="595" viewBox="0 0 1040 595" role="img" aria-labelledby="title desc">
+<title id="title">Check your first app in five steps</title>
+<desc id="desc">Initialize a starter, register the trusted script and case file, then verify. On a mismatch, replay the saved case before repairing. Review the fixed script, register it with --replace and verify again. Keep rule changes separate.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1040" height="595" rx="20" fill="#112c43" stroke="none" stroke-width="2"/>
+<text x="36" y="41" font-size="17" fill="#63e6be" font-weight="700" text-anchor="start" letter-spacing="1.5">RULEPIN   /   FIRST APPLICATION</text>
+<text x="34" y="94" font-size="39" fill="#ffffff" font-weight="700" text-anchor="start">Connect your app in five steps</text>
+<rect x="34" y="125" width="972" height="360" rx="14" fill="#ffffff" stroke="none" stroke-width="2"/>
+<path d="M79 162v287" stroke="#92b7ca" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="79" cy="162" r="22" fill="#143249"/>
+<text x="79" y="170" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<text x="121" y="170" font-size="24" fill="#143249" font-weight="700" text-anchor="start">Initialize</text>
+<rect x="262" y="142" width="326" height="40" rx="9" fill="#e2eff6" stroke="none" stroke-width="2"/>
+<text x="425" y="169" font-size="20" fill="#295f86" font-weight="700" text-anchor="middle" font-family="Menlo, Consolas, monospace" style="font-variant-ligatures:none">init refunds</text>
+<text x="612" y="169" font-size="21" fill="#39566a" font-weight="400" text-anchor="start">Open the new refunds folder.</text>
+<path d="M119 198H982" stroke="#dce7ed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="79" cy="234" r="22" fill="#143249"/>
+<text x="79" y="242" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<text x="121" y="242" font-size="24" fill="#143249" font-weight="700" text-anchor="start">Register</text>
+<rect x="262" y="214" width="326" height="40" rx="9" fill="#e2eff6" stroke="none" stroke-width="2"/>
+<text x="425" y="241" font-size="20" fill="#295f86" font-weight="700" text-anchor="middle" font-family="Menlo, Consolas, monospace" style="font-variant-ligatures:none">register app.py</text>
+<text x="612" y="241" font-size="21" fill="#39566a" font-weight="400" text-anchor="start">Review both files and pin them.</text>
+<path d="M119 270H982" stroke="#dce7ed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="79" cy="306" r="22" fill="#143249"/>
+<text x="79" y="314" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="121" y="314" font-size="24" fill="#143249" font-weight="700" text-anchor="start">Verify</text>
+<rect x="262" y="286" width="326" height="40" rx="9" fill="#e2eff6" stroke="none" stroke-width="2"/>
+<text x="425" y="313" font-size="20" fill="#295f86" font-weight="700" text-anchor="middle" font-family="Menlo, Consolas, monospace" style="font-variant-ligatures:none">verify</text>
+<text x="612" y="313" font-size="21" fill="#39566a" font-weight="400" text-anchor="start">Look for the first mismatch.</text>
+<path d="M119 342H982" stroke="#dce7ed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="79" cy="378" r="22" fill="#143249"/>
+<text x="79" y="386" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">4</text>
+<text x="121" y="386" font-size="24" fill="#143249" font-weight="700" text-anchor="start">Replay</text>
+<rect x="262" y="358" width="326" height="40" rx="9" fill="#e2eff6" stroke="none" stroke-width="2"/>
+<text x="425" y="385" font-size="20" fill="#295f86" font-weight="700" text-anchor="middle" font-family="Menlo, Consolas, monospace" style="font-variant-ligatures:none">replay</text>
+<text x="612" y="385" font-size="21" fill="#39566a" font-weight="400" text-anchor="start">Use the command RulePin prints.</text>
+<path d="M119 414H982" stroke="#dce7ed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="79" cy="450" r="22" fill="#006659"/>
+<text x="79" y="458" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+<text x="121" y="458" font-size="24" fill="#143249" font-weight="700" text-anchor="start">Repair</text>
+<rect x="262" y="430" width="326" height="40" rx="9" fill="#d8f8e9" stroke="none" stroke-width="2"/>
+<text x="425" y="457" font-size="20" fill="#006659" font-weight="700" text-anchor="middle" font-family="Menlo, Consolas, monospace" style="font-variant-ligatures:none">register app.py --replace</text>
+<text x="612" y="457" font-size="21" fill="#39566a" font-weight="400" text-anchor="start">Review the fix, then verify again.</text>
+<text x="36" y="533" font-size="23" fill="#ffffff" font-weight="400" text-anchor="start">Start each command with rulepin. Keep the same registry throughout.</text>
+<text x="36" y="568" font-size="23" fill="#63e6be" font-weight="700" text-anchor="start">Replay before editing. Keep the expected answers fixed during repair.</text>
+</g>
+</svg>

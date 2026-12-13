@@ -2,6 +2,8 @@
 
 A customer pays $10. You refund $7. A second request for $4 must leave $3 available. This walkthrough changes one line so the second request goes through. You will see the exact difference, replay it and repair the application while the reviewed answers stay fixed.
 
+![The first refund leaves $3. A correct app declines a second request for $4. The broken app accepts it and leaves a negative $1 balance.](../design/infographics/external-workflow.svg)
+
 ## 1. Install from trusted source
 
 Use Python 3.12 on macOS or Linux. From the root of a trusted checkout, run the following. If you already installed the candidate wheel in a fresh environment, start at step 2.

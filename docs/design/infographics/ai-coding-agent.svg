@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="512" viewBox="0 0 1040 512" role="img" aria-labelledby="title desc">
+<title id="title">The test passes. Ana loses her seat.</title>
+<desc id="desc">An AI coding agent changes both an app and its test. Ben releases the seat Ana reserved. The edited test expects a free seat and passes. A reviewer tests the changed app against the original rule. RulePin reports a mismatch because Ana should still hold seat A.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1040" height="512" rx="20" fill="#112c43" stroke="none" stroke-width="2"/>
+<text x="36" y="41" font-size="17" fill="#63e6be" font-weight="700" text-anchor="start" letter-spacing="1.5">RULEPIN   /   AI CODING AGENTS</text>
+<text x="34" y="94" font-size="43" fill="#ffffff" font-weight="700" text-anchor="start">The test passes. Ana loses her seat.</text>
+<text x="36" y="136" font-size="25" fill="#d7e9f1" font-weight="400" text-anchor="start">An AI coding agent changes the app and updates its test to match.</text>
+<rect x="34" y="164" width="972" height="87" rx="14" fill="#203f59" stroke="none" stroke-width="2"/>
+<circle cx="80" cy="208" r="25" fill="#63e6be"/>
+<text x="80" y="216" font-size="24" fill="#112c43" font-weight="700" text-anchor="middle">A</text>
+<text x="122" y="216" font-size="24" fill="#ffffff" font-weight="700" text-anchor="start">Ana reserves seat A</text>
+<path d="M378 208h52m-8 -8 8 8 -8 8" stroke="#63e6be" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="460" y="216" font-size="24" fill="#ffffff" font-weight="700" text-anchor="start">Ben tries to release it</text>
+<path d="M730 208h52m-8 -8 8 8 -8 8" stroke="#63e6be" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="807" y="216" font-size="24" fill="#ffbc82" font-weight="700" text-anchor="start">Seat A is free</text>
+<rect x="34" y="271" width="476" height="162" rx="14" fill="#ffffff" stroke="none" stroke-width="2"/>
+<text x="54" y="309" font-size="17" fill="#39566a" font-weight="700" text-anchor="start" letter-spacing="1.5">EDITED TEST</text>
+<g transform="translate(384 287)">
+<rect x="0" y="0" width="108" height="35" rx="18" fill="#d8f8e9" stroke="none" stroke-width="2"/>
+<path d="M14 17l5 5 10-11" stroke="#006659" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="39" y="24" font-size="18" fill="#006659" font-weight="700" text-anchor="start">PASS</text>
+</g>
+<g transform="translate(57 331)">
+<rect x="9" y="0" width="64" height="56" rx="12" fill="#295f86" stroke="none" stroke-width="2"/>
+<rect x="0" y="33" width="12" height="39" rx="5" fill="#295f86" stroke="none" stroke-width="2"/>
+<rect x="70" y="33" width="12" height="39" rx="5" fill="#295f86" stroke="none" stroke-width="2"/>
+<rect x="6" y="59" width="70" height="13" rx="4" fill="#295f86" stroke="none" stroke-width="2"/>
+<path d="M15 72v7M67 72v7" stroke="#295f86" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M27 27h28" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<text x="153" y="360" font-size="25" fill="#143249" font-weight="700" text-anchor="start">Seat A should be free</text>
+<text x="153" y="397" font-size="22" fill="#39566a" font-weight="400" text-anchor="start">App reports an empty seat.</text>
+<rect x="530" y="271" width="476" height="162" rx="14" fill="#ffffff" stroke="none" stroke-width="2"/>
+<text x="550" y="309" font-size="17" fill="#39566a" font-weight="700" text-anchor="start" letter-spacing="1.5">RULEPIN</text>
+<g transform="translate(824 287)">
+<rect x="0" y="0" width="164" height="35" rx="18" fill="#ffeadc" stroke="none" stroke-width="2"/>
+<path d="M15 11l13 13m0-13L15 24" stroke="#ac3922" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="39" y="24" font-size="18" fill="#ac3922" font-weight="700" text-anchor="start">MISMATCH</text>
+</g>
+<g transform="translate(553 331)">
+<rect x="9" y="0" width="64" height="56" rx="12" fill="#006659" stroke="none" stroke-width="2"/>
+<rect x="0" y="33" width="12" height="39" rx="5" fill="#006659" stroke="none" stroke-width="2"/>
+<rect x="70" y="33" width="12" height="39" rx="5" fill="#006659" stroke="none" stroke-width="2"/>
+<rect x="6" y="59" width="70" height="13" rx="4" fill="#006659" stroke="none" stroke-width="2"/>
+<path d="M15 72v7M67 72v7" stroke="#006659" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="41" cy="18" r="9" fill="#ffffff"/>
+<path d="M24 44v-3a17 12 0 0 1 34 0v3Z" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="#ffffff"/>
+</g>
+<text x="649" y="360" font-size="25" fill="#143249" font-weight="700" text-anchor="start">Ana should keep it</text>
+<text x="649" y="397" font-size="22" fill="#39566a" font-weight="400" text-anchor="start">App reports an empty seat.</text>
+<text x="36" y="483" font-size="26" fill="#63e6be" font-weight="700" text-anchor="start">Only the person who reserved the seat can release it.</text>
+</g>
+</svg>
