@@ -1,6 +1,7 @@
 """Recognize pinned earlier writers without changing their retained bytes."""
 
 import json
+from dataclasses import dataclass
 from importlib.resources import files
 
 from .contracts import bundle_digest, canonical_observation, canonical_state
@@ -32,18 +33,41 @@ _PRIOR = {
 }
 
 
-def prior_profile(current, *, early=False):
-    pins = {**_PRIOR, **PRE_REPLAY} if early else _PRIOR
-    implementation = {k: pins.get(k, v) for k, v in current["implementation"].items()}
-    return {**current, "implementation": implementation}
+@dataclass(frozen=True)
+class ReplayWriter:
+    """Match a known package and its writer files as one unit."""
+
+    version: str
+    pins: dict[str, str]
+
+    def profile(self, current):
+        implementation = {name: self.pins.get(name, digest)
+                          for name, digest in current["implementation"].items()}
+        return {**current, "implementation": implementation}
+
+    def identity(self, current):
+        result = {**current, "harness_version": self.version, "runner_sha256": self.pins["runner.py"]}
+        if "components" in current:  # Library trials also pin the matrix dispatcher.
+            runner = self.pins["workflow_matrix.py"]
+            result.update(runner_sha256=runner, components={**current["components"], "workflow_matrix.py": runner})
+        return result
 
 
-def prior_identity(current, *, early=False):
-    result = {**current, "harness_version": _LEGACY["release"], "runner_sha256": _PRIOR["runner.py"]}
-    if "components" in current:  # Library trials pin the matrix dispatcher.
-        runner = (PRE_REPLAY if early else _PRIOR)["workflow_matrix.py"]
-        result.update(runner_sha256=runner, components={**current["components"], "workflow_matrix.py": runner})
-    return result
+PRIOR = ReplayWriter(_LEGACY["release"], _PRIOR)
+EARLY = ReplayWriter(_LEGACY["release"], {**_PRIOR, **PRE_REPLAY})
+# Measured from the installed 0.2.0rc1 wheel. Preserve the current contract,
+# application, model, runtime and tool identities during both replay checks.
+RC1 = ReplayWriter("0.2.0rc1", {
+    "runner.py": "e38e5ce18365570176cf3517bdbc561deca0191272e61416f7009f8b362c7a91",
+    "matrix.py": "93661f80489d1ec462308928e2b4dcb5226a3cb5e2cd5e1bc2ad5121501dc622",
+    "workflow_matrix.py": "86fcb81adc18649e23346d20ff77197393f3b3b061af85a3bde1e7f4c66ddd38",
+    "matrix_store.py": "656861bfc04062817b11254ed1d78abf443ce7466831e4bb30c1b3749e8ef9d3",
+})
+
+
+def matching_writer(recorded, current):
+    """Select the trial identity from the independently checked full profile."""
+    return next((writer for writer in (RC1, PRIOR, EARLY) if recorded == writer.profile(current)), None)
 
 
 def legacy_artifacts(contract):

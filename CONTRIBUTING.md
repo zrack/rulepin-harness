@@ -18,7 +18,7 @@ The CLI checks the loaded files against the checkout before validation, executio
 
 ## CI and release checks
 
-CI builds a wheel, installs it in a separate environment and runs `python scripts/check_candidate.py` using that environment. The check exercises both applications, pin changes, replay, redaction, repair and the Python refund comparison. The [release candidate guide](docs/RELEASE_CANDIDATE.md) covers the additional pinned tool checks.
+CI builds a wheel, installs it in a separate environment and runs `python scripts/check_candidate.py` using that environment. The check exercises both applications, pin changes, replay, redaction, repair and the Python refund comparison. The [release guide](docs/RELEASE.md) covers the additional pinned tool checks.
 
 Run the [local demo](README.md#run-the-local-demo) and [replay the failure](README.md#replay-a-saved-failure) to see what the harness records. Read the [architecture guide](ARCHITECTURE.md) before changing a workflow or an adapter.
 

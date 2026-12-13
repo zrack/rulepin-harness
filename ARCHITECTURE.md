@@ -83,6 +83,8 @@ Use the same registry on each command. A single update cannot change both finger
 | `vah replay` | Validates the manifest and implementation identities, then repeats one saved cancellation case on a fresh fixture. | The new run's `replay_of` and per-step observations |
 | `vah matrix-replay` | Validates the saved case, workflow and proof identities, prepares the selected engine again and compares the new failure observations with the retained ones. | The printed reproduction result and the original case record |
 
+For [supported upgrades](docs/RELEASE.md#upgrade-and-recovery), the replay reader recognizes an earlier writer by its package version and the exact file fingerprints recorded for that release. A matrix profile selects the writer. Both the saved trial and the newly prepared engine must then match that identity. An edited version string alone cannot authorize a replay. The reader leaves the original evidence intact.
+
 The matrix treats an expected defect that it detects and replays as a successful experiment. The same defect is an application conformance failure. Keep those results separate in release or review notes.
 
 ## Enroll a rule in your own application
