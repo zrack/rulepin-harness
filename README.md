@@ -1,20 +1,26 @@
 # RulePin Harness
 
-**Check whether your application still follows an agreed business rule.** RulePin compares observed results with separately reviewed answers and saves the inputs for replay. Start with Python. Add a formal model when a rule needs a stronger check.
+![An AI coding agent updates the app and its test so Ben can release Ana’s seat. The edited test passes. RulePin checks the independently reviewed answer and reports a mismatch.](docs/design/infographics/ai-coding-agent.svg)
+
+**RulePin checks a change against the business rule you approved.** It runs your application on reviewed cases, shows the first difference and saves the inputs so you can replay a failure.
 
 **New in the [v0.2.0 release candidate](docs/RELEASE_CANDIDATE.md)** · [Connect your first app](docs/onboarding/FIRST_APP.md) · [Compare the four engines on refunds](docs/engine-comparison/REFUND_COMPARISON.md)
 
-[Why this exists](#why-this-exists) · [Why use formal engines?](#why-use-formal-engines) · [Run the demo](#run-the-local-demo) · [Choose a use case](#choose-a-use-case) · [Test your own application](#test-a-rule-in-your-own-application) · [Architecture](ARCHITECTURE.md)
+[Why this exists](#why-this-exists) · [How it works](#how-rulepin-works) · [Why use formal engines?](#why-use-formal-engines) · [Run the demo](#run-the-local-demo) · [Choose a use case](#choose-a-use-case) · [Test your own application](#test-a-rule-in-your-own-application) · [Architecture](ARCHITECTURE.md)
 
 ## Why this exists
 
-An application can pass its tests and still get an important business rule wrong. That risk is easy to miss when an engineer or an AI coding agent changes the application and its tests together. Two reports can also agree because they share the same faulty formula.
+In the [seat reservation example](examples/reservations/README.md), only the person who reserved a seat can release it. Ana reserves seat A. Ben tries to release it. Suppose a coding agent changes the app to accept Ben’s request and updates its test to expect a free seat. That test passes. Ana still loses her reservation.
 
-RulePin Harness gives teams a way to review the rule separately from the implementation. Write down what should happen, exercise the real application path with controlled inputs, and save any mismatch so another person can reproduce it. Add a formal engine when a rule needs to hold across the inputs described by its model. This gives reviewers evidence they can use to decide whether a change preserves behavior.
+The reviewer can test the changed script while keeping the original [expected answers](examples/reservations/rulepin.json). RulePin reports that the seat should belong to Ana and the app returned `null`. If someone also edits the registered answers, RulePin stops before execution. The rule change needs a separate review.
 
-In the bundled library example, a copy must be reserved before checkout. The harness checks the state after every operation and saves a replayable case when the deliberately broken fixture lets checkout skip the reservation. [Library circulation contract](contracts/library-loan/README.md)
+## How RulePin works
 
-![A $10 payment has $3 left after a $7 refund. A second request for $4 must be declined. The broken app leaves a negative $1 balance. Replay before repairing.](docs/design/infographics/external-workflow.svg)
+![For the wrong-owner case, RulePin compares the expected owner Ana with the app’s null result at step two. Inspect the difference, replay the case with the same files, then repair and verify.](docs/design/infographics/how-rulepin-works.svg)
+
+A reviewer records fingerprints of the trusted script and the case file in an operator registry outside the checkout. Keep control of that registry separate from the person or agent proposing the change. Anyone who can write to it can update both approvals in succession.
+
+A mismatch gives you a case to replay. Run the printed command **before changing the app**. After a repair, review and register the new script, keep the expected answers fixed and run the full set again. [See the architecture](ARCHITECTURE.md#design-at-a-glance).
 
 ### Why use formal engines?
 
@@ -38,6 +44,10 @@ The proof result covers the stated rule in the model. The application result cov
 
 ## Try an external app
 
+![Five steps to check a local app. Initialize a starter, register the reviewed files, verify the cases, replay any mismatch, then register the repaired script with --replace and verify again.](docs/design/infographics/integrate-in-five-steps.svg)
+
+The [step-by-step walkthrough](docs/onboarding/FIRST_APP.md) uses a [second refund](docs/design/infographics/external-workflow.svg) that would exceed the remaining balance. The commands below run the working example. The walkthrough shows how to introduce the defect, replay it and repair it.
+
 From the root of a trusted checkout on macOS or Linux, run the following. No loopback service or formal tools are required.
 
 ```sh
@@ -45,20 +55,36 @@ python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
 work=$(mktemp -d)
-rulepin init "$work/refunds"
-cd "$work/refunds"
+owner="$work/operator.json"
+cd "$work"
+rulepin init refunds
+cd refunds
 cat app.py rulepin.json
 ```
 
 After reviewing both files, keep a separate record of the approved script and expected results.
 
 ```sh
-rulepin register app.py --registry "$work/operator.json"
-rulepin verify --registry "$work/operator.json"
-rulepin compare-refunds --registry "$work/operator.json"
+rulepin register app.py --registry "$owner"
+rulepin verify --registry "$owner"
+rulepin compare-refunds --registry "$owner"
 ```
 
-Expect **11/11 cases completed · 0 mismatched**. The last command adds a Python reference and writes a scorecard. [Break the second refund, replay it and fix the app](docs/onboarding/FIRST_APP.md). For an ownership rule, try [seat reservations](examples/reservations/README.md). The examples run independently of the harness and use synthetic data.
+Expect **11/11 cases completed · 0 mismatched**. The last command adds a Python reference and writes a scorecard. To try the opening example, keep the same terminal open. The [seat example](examples/reservations/README.md) uses a separate entry in the same operator registry.
+
+```sh
+cd "$work"
+rulepin init seats --example reservations
+cd seats
+cat app.py rulepin.json
+```
+
+After reviewing both files, run the following. Expect five passing cases. Then follow the [instructions for introducing the defect](examples/reservations/README.md#introduce-the-defect) to reproduce the mismatch in the opening diagram.
+
+```sh
+rulepin register app.py --registry "$owner"
+rulepin verify --registry "$owner"
+```
 
 ## The best first case
 

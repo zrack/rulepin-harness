@@ -1,34 +1,66 @@
 # RulePin Harness architecture
 
-RulePin checks one defined workflow at a time. A reviewed contract sets the behavior. An independent model predicts what the application should do. A resettable target runs the same inputs so the harness can compare each observed result with the expected result. The harness saves the comparison and the inputs needed to reproduce a failure.
-
-This file describes the current implementation and how to adapt the design to your own application. Use the [README](README.md#run-the-local-demo) to run the built-in examples.
-
-The [external application path](#enroll-a-rule-in-your-own-application) can use reviewed answers directly. Refunds optionally add four executable references. The built-in cancellation and library workflows retain their [local fixture design](docs/design/infographics/how-the-harness-works.png) and [engine guide](docs/design/infographics/when-to-use-the-harness.png).
+RulePin compares what an application did with an independently reviewed expectation. An [external app](#enroll-a-rule-in-your-own-application) can use the expected results in a case file directly. The [built-in workflows](README.md#run-the-local-demo) run the same cases through an HTTP fixture and a reference model.
 
 ## Design at a glance
 
 ```mermaid
-flowchart TD
-    Rules["Reviewed contract and examples"] --> Cases["Freeze and validate ordered cases"]
-    Cases --> Reference["Independent reference model"]
-    Cases --> App["Resettable application target"]
-    Laws["Named laws"] --> Proof["Formal verification when selected"]
-    Proof --> Reference
-    Reference -->|Expected observations| Compare["Compare after each step"]
-    App -->|Actual observations| Compare
-    Compare --> Record["Save run, differences and identities"]
-    Proof --> Record
-    Record --> Replay["Replay a saved case on a fresh fixture"]
+flowchart TB
+    accTitle: RulePin application checks and replay
+    accDescr: The external runner checks the script and case file against an operator registry before execution. Built-in workflows use a common set of inputs for fixtures and models. Both paths compare results and record evidence. Replay requires full evidence and matching identities.
+    subgraph External["External application"]
+        Script["Review app.py"] --> Registry[("Operator registry")]
+        Rule["Review rulepin.json"] --> Registry
+        Registry --> Pins{"Pins match?"}
+        Pins -->|No| Halt["Stop before run"]
+        Pins -->|Yes| Run["New Python process per case"]
+    end
+    subgraph Builtin["Built-in workflows"]
+        Contract["Cancellation or library"] --> Examples["Review examples"]
+        Examples --> Batch["Freeze case inputs"]
+        Laws["Model laws"] --> Proof["Optional proof"]
+        Proof --> Ref["Reference model"]
+        Batch --> Ref
+        Batch --> Fixture["HTTP fixture"]
+    end
+    Run --> A["Check against reviewed answers"]
+    Fixture --> B["Check against model predictions"]
+    Ref --> B
+    A --> Record["Save results and evidence"]
+    B --> Record
+    Record -->|Full| Replay["Check identities and integrity before replay"]
+    Record -->|Redacted| Summary["Summary only"]
+    classDef trust fill:#daf8eb,stroke:#006659,color:#143249
+    classDef failure fill:#ffeadc,stroke:#ac3922,color:#7d2615
+    classDef result fill:#143249,stroke:#143249,color:#ffffff
+    classDef normal fill:#ffffff,color:#143249,stroke:#527d99
+    class Registry,Proof,Pins,Replay trust
+    class Halt,Summary failure
+    class A,B,Record result
+    class Script,Rule,Run,Contract,Examples,Batch,Laws,Ref,Fixture normal
+    style External fill:#f1f7fb,stroke:#85a6bc,color:#143249
+    style Builtin fill:#f1f7fb,stroke:#85a6bc,color:#143249
 ```
 
-The reference receives the initial state and ordered actions. The target's response goes to the comparator. Review the expected cases against the rule before using them to judge a change. An oracle and an application can agree while both misread the intended behavior.
+**External applications.** The operator reviews `app.py` and `rulepin.json` and records their SHA-256 fingerprints in a trusted registry outside the checkout. RulePin checks each file against its own fingerprint before execution. An unregistered change stops the check with exit 2. A reviewed script that disagrees with the expected answers produces a mismatch with exit 1.
+
+| Proposed change | What the operator reviews | What stays fixed |
+| --- | --- | --- |
+| Repair the app | Review the script, then run `rulepin register app.py --replace`. | The rule, input cases and expected results |
+| Revise the rule | Review the case file, then run `rulepin register app.py --approve-rule`. | The registered script and its path |
+
+Use the same registry on each command. A single update cannot change both fingerprints. Independent human review depends on who controls the registry. The [first app guide](docs/onboarding/FIRST_APP.md) shows the complete commands.
+
+**Models and fixtures.** The [cancellation and library fixtures](docs/design/infographics/how-the-harness-works.png) execute the same inputs as the selected [reference engines](docs/design/infographics/when-to-use-the-harness.png). For external refunds, `compare-refunds` adds an optional [model comparison](docs/engine-comparison/REFUND_COMPARISON.md). Each reference must agree with the reviewed answers before it can judge the recorded application output. A proof covers the model’s named laws. The app verdict covers the cases executed.
+
+**Replay.** Full evidence includes inputs, observations and identities. The replay command checks the original record and repeats the saved case on a fresh target. Redacted summaries omit case data and cannot be replayed.
 
 ## Components and source
 
 | Component | Responsibility | Where to start |
 | --- | --- | --- |
 | **Entry point and workflow registry** | The installed `rulepin` and `vah` commands select a command, workflow and engine. Matrix profiles bind the contract, generator, oracle, proof policy, target, comparator and replay identity. | [CLI](src/vah/cli.py) · [Workflow profiles](src/vah/workflow_profiles.py) |
+| **External registration and execution** | An operator selects a trusted script. The runner checks both fingerprints, runs each case in a fresh process and compares the JSON results. | [Enrollment](src/vah/enroll.py) · [External runner](src/vah/external.py) · [Refund references](src/vah/refunds.py) |
 | **Contracts and cases** | Registered manifests specify operations, law IDs and limits. Schemas validate cases and observations. Human-reviewed examples anchor the expectations. Matrix runs add generated cases, freeze the concrete sequences and save them before running an engine or target. | [Cancellation resources](src/vah/data/workflow_cancel/) · [Library resources](src/vah/data/library_loan/) · [Scenario generation](src/vah/scenarios.py) |
 | **References and proof** | The Python reference predicts behavior without a proof. Bend 2, Dafny and Lean 4 verify named laws using the selected pinned toolchain. The formal adapters check that an intentional model change fails under unchanged laws, then recheck the restored model and a refactor. The executable oracle must agree with the reviewed cases and the expected values for generated cases. | [Engine registry](src/vah/engine_registry.py) · [Engine adapters](src/vah/engines/) · [Formal models](contracts/) |
 | **Target and comparison** | The built-in adapter starts an isolated HTTP fixture on loopback. It resets before each scenario, runs enrolled operations in order and checks response size, timeout and wire format. The comparator checks exact state after each step, including drift or failed idempotence where the contract requires it. | [Target](src/vah/target.py) · [Cancellation comparison](src/vah/runner.py) · [Library target and comparison](src/vah/loan_target.py) |
@@ -76,7 +108,7 @@ The operator should control the registry outside both input repositories. Local 
 
 - **Proof.** A verified result covers the named laws, exact model sources and tool profile. App behavior is measured by executing the enrolled cases. Bridges, transport and application logic have their own checks.
 - **Scope.** The bundled target is an isolated local fixture with synthetic data. Current built-in runs are bounded and serial. Test app integrations in a controlled fixture environment and keep real customer data out of shared evidence.
-- **Evidence.** Standard evidence contains replayable inputs and observations. The CLI's `--redact-field state` policy retains only a summary, so that run cannot be replayed. Keep full evidence in a location appropriate to its contents.
+- **Evidence.** Standard evidence contains replayable inputs and observations. For external apps, use `verify --redact` to keep a summary. The built-in workflows use `--redact-field state`. Both disable replay. Keep full evidence in a location appropriate to its contents.
 - **Coverage.** Generated cases exercise the declared domain. Add explicit boundary cases for behaviors worth preserving.
 
 [Tool setup, replay, and comparisons](docs/onboarding/ENGINE_MATRIX.md)
