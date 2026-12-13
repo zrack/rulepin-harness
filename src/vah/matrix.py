@@ -12,7 +12,7 @@ from time import perf_counter
 from .contracts import canonical_case, canonical_observation, load_contract
 from .engine_registry import ENGINES, prepare_engine, proof_satisfied
 from .matrix_store import MatrixStore, read_matrix
-from .replay_compat import canonical_failure, legacy_profile, legacy_proof_ok, legacy_trial, prior_identity, prior_profile, same_replay_tools
+from .replay_compat import canonical_failure, legacy_profile, legacy_proof_ok, legacy_trial, matching_writer, same_replay_tools
 from .runner import compare_case, identities
 from .scenarios import freeze_scenarios
 from .target import VARIANTS, TargetError, local_target
@@ -214,8 +214,8 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
     identity = read("profile.json")
     current = project_identity(contract)
     migrated = identity == legacy_profile(current, contract, cancellation=True)
-    prior = identity == prior_profile(current)
-    if identity != current and not (migrated or prior):
+    writer = matching_writer(identity, current)
+    if identity != current and not (migrated or writer):
         raise ValueError("contract identity differs from the retained profile")
     scenarios = read("scenarios.json")["cases"]
     original_run = read(f"{engine}/{variant}.json")
@@ -234,8 +234,8 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
     retained = trial_identity(contract, variant, engine, recorded_proof)
     if migrated:
         retained = legacy_trial(retained, contract, engine, cancellation=True)
-    elif prior:
-        retained = prior_identity(retained)
+    elif writer:
+        retained = writer.identity(retained)
     if original_run["identity"] != retained:
         raise ValueError("retained counterexample has inconsistent identity")
     with tempfile.TemporaryDirectory(prefix="vah-replay-") as tmp:
@@ -248,7 +248,7 @@ def replay_matrix(root, run_id, engine, variant, case_id, tools):
             if not same_replay_tools(retained, fresh):
                 raise ValueError("engine proof or model identity could not be reproduced")
             case, failure = canonical_case(case), canonical_failure(failure)
-        elif retained != (prior_identity(fresh) if prior else fresh):
+        elif retained != (writer.identity(fresh) if writer else fresh):
             raise ValueError("engine proof or model identity could not be reproduced")
         result = replay_trial(contract, oracle, case, failure, variant, transition_table(contract))
         if migrated:

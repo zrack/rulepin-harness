@@ -4,7 +4,7 @@
 
 **RulePin checks a change against the business rule you approved.** It runs your application on reviewed cases, shows the first difference and saves the inputs so you can replay a failure.
 
-**New in the [v0.2.0 release candidate](docs/RELEASE_CANDIDATE.md)** · [Connect your first app](docs/onboarding/FIRST_APP.md) · [Compare the four engines on refunds](docs/engine-comparison/REFUND_COMPARISON.md)
+**[Install or upgrade to v0.2.0](docs/RELEASE.md)** · [Connect your first app](docs/onboarding/FIRST_APP.md) · [Compare the four engines on refunds](docs/engine-comparison/REFUND_COMPARISON.md)
 
 [Why this exists](#why-this-exists) · [How it works](#how-rulepin-works) · [Why use formal engines?](#why-use-formal-engines) · [Run the demo](#run-the-local-demo) · [Choose a use case](#choose-a-use-case) · [Test your own application](#test-a-rule-in-your-own-application) · [Architecture](ARCHITECTURE.md)
 

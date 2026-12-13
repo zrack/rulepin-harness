@@ -6,7 +6,7 @@ A customer pays $10. You refund $7. A second request for $4 must leave $3 availa
 
 ## 1. Install from trusted source
 
-Use Python 3.12 on macOS or Linux. From the root of a trusted checkout, run the following. If you already installed the candidate wheel in a fresh environment, start at step 2.
+Use Python 3.12 on macOS or Linux. From the root of a trusted checkout, run the following. If you already installed the [release wheel](../RELEASE.md) in a fresh environment, start at step 2.
 
 ```sh
 python3.12 -m venv .venv
@@ -15,7 +15,7 @@ python -m pip install .
 rulepin --version
 ```
 
-The candidate reports `0.2.0rc1`. The `vah` command remains available. The external example needs no server, formal compiler, database or payment account. It runs a self-contained, standard-library Python file. Only use scripts you trust. The local runner cannot isolate malicious code.
+The release reports `0.2.0`. The `vah` command remains available. The external example needs no server, formal compiler, database or payment account. It runs a self-contained, standard-library Python file. Only use scripts you trust. The local runner cannot isolate malicious code.
 
 ## 2. Review and enroll
 

@@ -1,6 +1,6 @@
 # RulePin Harness v0.2.0-rc.1
 
-**Release candidate for review.** The package version is `0.2.0rc1`. Use the public source or a trusted candidate bundle. The [v0.1.0 release](https://github.com/zrack/rulepin-harness/releases/tag/v0.1.0) remains available.
+**Historical candidate.** For current instructions use the [v0.2.0 release guide](RELEASE.md). To reproduce this candidate use the [original public source](https://github.com/zrack/rulepin-harness/tree/3dd4c8f2e949705d03c9e55f2788a2edd7fee337) and package version `0.2.0rc1`. The [v0.1.0 release](https://github.com/zrack/rulepin-harness/releases/tag/v0.1.0) remains available.
 
 ## What to try
 

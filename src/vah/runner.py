@@ -10,7 +10,7 @@ from uuid import uuid4
 from .contracts import ContractError, bundle_digest, canonical_case, canonical_observation, canonical_state
 from .evidence import EvidenceError, load_run, save_run
 from .oracle import PythonOracle
-from .replay_compat import legacy_run_identity, prior_identity
+from .replay_compat import PRIOR, RC1, legacy_run_identity
 from .target import VARIANTS, TargetError, local_target
 
 
@@ -149,7 +149,8 @@ def replay(contract, root: Path, run_id: str, case_id: str):
         current = identities(contract, variant)
         legacy = (record["identity"] != current and contract.digest == bundle_digest(contract.artifact_hashes)
                   and record["identity"] == legacy_run_identity(current, contract))
-        if variant not in VARIANTS or (record["identity"] not in (current, prior_identity(current)) and not legacy):
+        known = record["identity"] in (current, PRIOR.identity(current), RC1.identity(current))
+        if variant not in VARIANTS or not (known or legacy):
             raise EvidenceError("contract or implementation identity differs from the retained run")
         matches = [entry["scenario"] for entry in record["cases"]
                    if entry["scenario"]["scenario_id"] == case_id]
