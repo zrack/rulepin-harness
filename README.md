@@ -14,6 +14,8 @@ In the [seat reservation example](examples/reservations/README.md), only the per
 
 The reviewer can test the changed script while keeping the original [expected answers](examples/reservations/rulepin.json). RulePin reports that the seat should belong to Ana and the app returned `null`. If someone also edits the registered answers, RulePin stops before execution. The rule change needs a separate review.
 
+[Try the late release case](https://github.com/zrack/zrack/blob/main/cases/reservations.md) in the engineering field manual. Predict what happens when a former owner retries, then compare the two implementations.
+
 ## How RulePin works
 
 ![For the wrong-owner case, RulePin compares the expected owner Ana with the app’s null result at step two. Inspect the difference, replay the case with the same files, then repair and verify.](docs/design/infographics/how-rulepin-works.svg)
